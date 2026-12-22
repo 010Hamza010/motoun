@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>حرز الأماني · البحث في الشاطبية</title>
+  <meta name="description" content="بحث في متن حرز الأماني ووجه التهاني (الشاطبية) ومقارنة المتشابه، يعمل دون اتصال.">
+  <meta name="theme-color" content="#f7f0de" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15120d" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/amiri-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10.3 5 7.9 4.5 4.5 4.5v14c3.4 0 5.8.5 7.5 2 1.7-1.5 4.1-2 7.5-2v-14c-3.4 0-5.8.5-7.5 2zM12 6.5v14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></symbol>
+    <symbol id="i-kwic" viewBox="0 0 24 24"><path d="M3.5 7h5M15.5 7h5M3.5 12h5M15.5 12h5M3.5 17h5M15.5 17h5"/><rect x="9.5" y="4" width="5" height="16" rx="1.5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><rect x="4" y="8.5" width="11" height="11" rx="2"/><path d="M9 8.5V6.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M14.5 6.5 9 12l5.5 5.5"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M9.5 6.5 15 12l-5.5 5.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4.5 6h15M7.5 12h9M10.5 18h3"/></symbol>
+  </svg>
+
+  <header class="appbar">
+    <div class="band" aria-hidden="true"></div>
+    <div class="appbar-row">
+      <div class="brand">
+        <img class="brand-mark" src="icon.svg" alt="" width="36" height="36">
+        <div>
+          <h1>حرز الأماني ووجه التهاني</h1>
+          <p>متن الشاطبية · البحث والمتشابه</p>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="open-settings" aria-label="الإعدادات"><svg class="icon"><use href="#i-sliders"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="nav" role="tablist" aria-label="الأقسام">
+    <button type="button" role="tab" id="tab-read" data-tab="read" aria-controls="panel-read"><svg class="icon"><use href="#i-book"/></svg><span>المتن</span></button>
+    <button type="button" role="tab" id="tab-search" data-tab="search" aria-controls="panel-search"><svg class="icon"><use href="#i-search"/></svg><span>بحث</span></button>
+    <button type="button" role="tab" id="tab-words" data-tab="words" aria-controls="panel-words"><svg class="icon"><use href="#i-kwic"/></svg><span>المواضع</span></button>
+    <button type="button" role="tab" id="tab-similar" data-tab="similar" aria-controls="panel-similar"><svg class="icon"><use href="#i-layers"/></svg><span>المتشابه</span></button>
+  </nav>
+
+  <main>
+    <!-- المتن: the whole poem, bab by bab -->
+    <section class="panel" id="panel-read" role="tabpanel" aria-labelledby="tab-read" hidden>
+      <div class="toolbar">
+        <label class="select-chip wide"><svg class="icon"><use href="#i-filter"/></svg>
+          <select id="read-bab" aria-label="انتقل إلى باب"></select>
+        </label>
+      </div>
+      <div class="page"><ol class="abyat" id="read-verses"></ol></div>
+    </section>
+
+    <!-- بحث -->
+    <section class="panel" id="panel-search" role="tabpanel" aria-labelledby="tab-search" hidden>
+      <div class="toolbar">
+        <form class="field" role="search">
+          <svg class="icon"><use href="#i-search"/></svg>
+          <input id="q" type="search" placeholder="اكتب كلمة" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="نص البحث">
+          <button type="button" class="clear" data-clear="q" aria-label="مسح" hidden><svg class="icon"><use href="#i-x"/></svg></button>
+        </form>
+        <div class="segmented" role="radiogroup" aria-label="نوع البحث">
+          <label><input type="radio" name="mode" value="word"><span>كلمة</span></label>
+          <label><input type="radio" name="mode" value="part"><span>جزء كلمة</span></label>
+          <label><input type="radio" name="mode" value="phrase"><span>عبارة</span></label>
+          <label><input type="radio" name="mode" value="two"><span>كلمتان في بيت</span></label>
+        </div>
+      </div>
+      <div class="filters">
+        <label class="select-chip"><svg class="icon"><use href="#i-filter"/></svg>
+          <select id="bab" aria-label="الباب"><option value="-1">كل الأبواب</option></select>
+        </label>
+        <label class="switch"><input type="checkbox" class="prefixes"><span class="track" aria-hidden="true"></span><span>مع السوابق <small>و ف ب ل ك ال</small></span></label>
+      </div>
+
+      <div class="hero" id="search-hero">
+        <div class="frame">
+          <div class="frame-inner">
+            <p class="hero-pre">متن الشاطبية المسمّى</p>
+            <h2 class="hero-title">حرز الأماني ووجه التهاني</h2>
+            <p class="hero-pre">في القراءات السبع</p>
+            <p class="hero-author">للإمام القاسم بن فِيرُّه الشاطبي الرُّعيني الأندلسي<small>المتوفى سنة ٥٩٠هـ</small></p>
+          </div>
+        </div>
+        <div class="examples">
+          <span>جرّب:</span>
+          <button type="button" class="chip" data-q="وصل" data-mode="word">وصل</button>
+          <button type="button" class="chip" data-q="حبل الله" data-mode="phrase">حبل الله</button>
+          <button type="button" class="chip" data-q="سما علا" data-mode="two">سما · علا</button>
+          <button type="button" class="chip" data-q="همز" data-mode="part">…همز…</button>
+        </div>
+        <p class="note">١١٧٣ بيتًا · التشكيل والتطويل لا يؤثران في البحث · يعمل دون اتصال</p>
+      </div>
+
+      <p class="summary" id="search-summary" aria-live="polite"></p>
+      <div class="page"><ol class="abyat" id="search-results"></ol></div>
+      <button type="button" class="more" id="search-more" hidden>عرض المزيد</button>
+    </section>
+
+    <!-- مواضع الكلمة -->
+    <section class="panel" id="panel-words" role="tabpanel" aria-labelledby="tab-words" hidden>
+      <div class="toolbar">
+        <form class="field" role="search">
+          <svg class="icon"><use href="#i-kwic"/></svg>
+          <input id="w" type="search" placeholder="اكتب كلمة لعرض مواضعها" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="الكلمة">
+          <button type="button" class="clear" data-clear="w" aria-label="مسح" hidden><svg class="icon"><use href="#i-x"/></svg></button>
+        </form>
+        <div class="segmented" role="radiogroup" aria-label="الترتيب">
+          <label><input type="radio" name="sort" value="after"><span>بما بعدها</span></label>
+          <label><input type="radio" name="sort" value="before"><span>بما قبلها</span></label>
+          <label><input type="radio" name="sort" value="order"><span>بترتيب الأبيات</span></label>
+        </div>
+      </div>
+      <div class="filters">
+        <label class="select-chip">السياق
+          <select id="ctx" aria-label="عدد كلمات السياق">
+            <option value="2">كلمتان</option>
+            <option value="3">٣ كلمات</option>
+            <option value="4">٤ كلمات</option>
+            <option value="5">٥ كلمات</option>
+          </select>
+        </label>
+        <label class="switch"><input type="checkbox" class="prefixes"><span class="track" aria-hidden="true"></span><span>مع السوابق</span></label>
+      </div>
+      <div class="empty" id="words-empty">
+        <p>اكتب كلمة لترى كل مواضعها في المتن، وما قبلها وما بعدها. الترتيب بما بعدها يجمع المواضع المتشابهة متجاورة، فيظهر موضع الافتراق.</p>
+        <div class="examples">
+          <span>جرّب:</span>
+          <button type="button" class="chip" data-w="وصل">وصل</button>
+          <button type="button" class="chip" data-w="الهمز">الهمز</button>
+          <button type="button" class="chip" data-w="سما">سما</button>
+        </div>
+      </div>
+      <p class="summary" id="words-summary" aria-live="polite"></p>
+      <div id="words-results"></div>
+    </section>
+
+    <!-- أبيات متشابهة -->
+    <section class="panel" id="panel-similar" role="tabpanel" aria-labelledby="tab-similar" hidden>
+      <div class="toolbar">
+        <form class="picker">
+          <button type="button" class="icon-btn step" data-step="-1" aria-label="البيت السابق"><svg class="icon"><use href="#i-prev"/></svg></button>
+          <label class="field">
+            <span class="field-label">البيت</span>
+            <input id="sv" type="text" inputmode="numeric" placeholder="رقم" autocomplete="off" aria-label="رقم البيت">
+          </label>
+          <button type="button" class="icon-btn step" data-step="1" aria-label="البيت التالي"><svg class="icon"><use href="#i-next"/></svg></button>
+        </form>
+      </div>
+      <div class="empty" id="similar-empty">
+        <p>اختر بيتًا لترى الأبيات التي تشترك معه في كلمتين متتاليتين أو أكثر، الأندر اشتراكًا أولًا. ويمكنك فتح أي بيت من النتائج والضغط على «المتشابه».</p>
+        <div class="examples">
+          <span>أمثلة:</span>
+          <button type="button" class="chip" data-sv="581">٥٨١</button>
+          <button type="button" class="chip" data-sv="845">٨٤٥</button>
+          <button type="button" class="chip" data-sv="540">٥٤٠</button>
+        </div>
+      </div>
+      <div class="page source"><ol class="abyat" id="similar-source"></ol></div>
+      <p class="summary" id="similar-summary" aria-live="polite"></p>
+      <div class="page"><ol class="abyat" id="similar-results"></ol></div>
+      <button type="button" class="more" id="similar-more" hidden>عرض المزيد</button>
+    </section>
+  </main>
+
+  <dialog id="verse-dialog" class="sheet" aria-labelledby="dialog-title">
+    <div class="sheet-body">
+      <div class="grabber" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <button type="button" class="icon-btn" data-nav="-1" aria-label="البيت السابق"><svg class="icon"><use href="#i-prev"/></svg></button>
+        <div class="sheet-title">
+          <h2 id="dialog-title"></h2>
+          <p id="dialog-bab"></p>
+        </div>
+        <button type="button" class="icon-btn" data-nav="1" aria-label="البيت التالي"><svg class="icon"><use href="#i-next"/></svg></button>
+        <button type="button" class="icon-btn close" aria-label="إغلاق"><svg class="icon"><use href="#i-x"/></svg></button>
+      </header>
+      <button type="button" class="expand" data-expand="before">أبيات سابقة</button>
+      <div class="frame thin">
+        <div class="frame-inner"><ol class="abyat" id="dialog-verses"></ol></div>
+      </div>
+      <button type="button" class="expand" data-expand="after">أبيات تالية</button>
+      <footer class="sheet-foot">
+        <button type="button" class="btn primary" id="dialog-similar"><svg class="icon"><use href="#i-layers"/></svg>المتشابه</button>
+        <button type="button" class="btn" id="dialog-copy"><svg class="icon"><use href="#i-copy"/></svg>نسخ البيت</button>
+        <p class="hint">اضغط على أي كلمة لعرض مواضعها.</p>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="sheet compact" aria-labelledby="settings-title">
+    <div class="sheet-body">
+      <div class="grabber" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div class="sheet-title"><h2 id="settings-title">الإعدادات</h2></div>
+        <button type="button" class="icon-btn close" aria-label="إغلاق"><svg class="icon"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="setting">
+        <span>حجم خط الأبيات</span>
+        <div class="segmented sizes" role="radiogroup" aria-label="حجم الخط">
+          <label><input type="radio" name="size" value="s"><span style="font-size:.85rem">أ</span></label>
+          <label><input type="radio" name="size" value="m"><span style="font-size:1rem">أ</span></label>
+          <label><input type="radio" name="size" value="l"><span style="font-size:1.2rem">أ</span></label>
+          <label><input type="radio" name="size" value="xl"><span style="font-size:1.4rem">أ</span></label>
+        </div>
+      </div>
+      <div class="setting">
+        <span>المظهر</span>
+        <div class="segmented" role="radiogroup" aria-label="المظهر">
+          <label><input type="radio" name="theme" value="auto"><span>تلقائي</span></label>
+          <label><input type="radio" name="theme" value="light"><span>فاتح</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>داكن</span></label>
+        </div>
+      </div>
+      <label class="setting switch">
+        <span>تلوين أسماء القراء والرواة</span>
+        <input type="checkbox" id="qari"><span class="track" aria-hidden="true"></span>
+      </label>
+      <p class="about">النص من مصدر إلكتروني غير مشكول، يُقابَل بنسخة ثانية في تقرير الفروق. والأسماء الملوّنة تُستخرج آليًّا.</p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" popover="manual" hidden></div>
+
+  <noscript><p class="summary">يحتاج هذا التطبيق إلى تفعيل JavaScript.</p></noscript>
+
+  <script src="data/shatibiyyah.js"></script>
+  <script src="src/normalize.js"></script>
+  <script src="src/corpus.js"></script>
+  <script src="src/search.js"></script>
+  <script src="src/mutashabih.js"></script>
+  <script src="src/readers.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

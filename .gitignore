@@ -1,0 +1,4 @@
+# Design reference only: a 30 MB scan of a printed edition, not part of the app.
+*.pdf
+node_modules/
+.DS_Store

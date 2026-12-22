@@ -1,0 +1,15 @@
+{
+  "name": "البحث في الشاطبية",
+  "short_name": "الشاطبية",
+  "description": "بحث في متن حرز الأماني ووجه التهاني ومقارنة المتشابه، يعمل دون اتصال.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f0de",
+  "theme_color": "#f7f0de",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

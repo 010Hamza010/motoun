@@ -1,0 +1,11 @@
+{
+  "name": "shatibiyyah-search",
+  "private": true,
+  "description": "Offline search for حرز الأماني (الشاطبية), focused on comparing متشابه wording.",
+  "scripts": {
+    "build:data": "node scripts/build-data.mjs",
+    "fetch:sources": "node scripts/build-data.mjs --fetch",
+    "test": "node --test",
+    "serve": "python3 -m http.server 8000"
+  }
+}

@@ -1,0 +1,548 @@
+/* UI wiring. Search state lives in the URL hash, so a view can be bookmarked
+ * or shared and the back button closes the verse sheet. Display preferences
+ * (text size, theme, reader colors) stay in this browser only. */
+(function () {
+  'use strict';
+  const S = window.ShatSearch;
+  const M = window.ShatMutashabih;
+  const C = window.ShatCorpus;
+  const R = window.ShatReaders;
+  const corpus = C.buildCorpus(window.SHATIBIYYAH);
+
+  const TABS = ['read', 'search', 'words', 'similar'];
+  const SORTS = ['after', 'before', 'order'];
+  const PAGE = { search: 50, similar: 20 };
+  const DEFAULTS = { tab: 'search', q: '', mode: 'word', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', v: '' };
+  const PLACEHOLDERS = { word: 'اكتب كلمة', part: 'اكتب جزءًا من كلمة', phrase: 'اكتب عبارة', two: 'اكتب كلمتين' };
+  const ERRORS = {
+    oneWord: 'اكتب كلمة واحدة، أو اختر «عبارة» أو «كلمتان في بيت».',
+    twoWords: 'اكتب كلمتين بينهما مسافة.',
+  };
+  const SEP = '<span class="sep" title="بين الشطرين">*</span>';
+  const PREFS_KEY = 'shatibiyyah-prefs';
+  const THEME_COLORS = { light: '#f7f0de', dark: '#15120d' }; // --paper in each theme
+
+  let state = readState();
+  const prefs = loadPrefs();
+  const shown = { search: PAGE.search, similar: PAGE.similar };
+  const drawn = {}; // last rendered key per panel, to skip redundant redraws
+  let ngrams = null; // similar-verse index, built on first use
+  let dialogPushed = false; // whether the open verse sheet has its own history entry
+  let context = null; // verses in the sheet: {center, from, to, scrolled}
+  const readerCache = new Map();
+
+  const $ = (id) => document.getElementById(id);
+  const all = (sel) => document.querySelectorAll(sel);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const num = (n) => n.toLocaleString('ar-EG', { useGrouping: false });
+
+  // Arabic counted noun: 1, 2, 3–10, 11–99, and 100/101/102… forms.
+  const FORMS = {
+    place: ['موضع واحد', 'موضعان', 'مواضع', 'موضعًا', 'موضع'],
+    verse: ['بيت واحد', 'بيتان', 'أبيات', 'بيتًا', 'بيت'],
+  };
+  function count(n, kind) {
+    const [one, two, few, many, hundred] = FORMS[kind];
+    if (n === 1) return one;
+    if (n === 2) return two;
+    const m = n % 100;
+    return num(n) + ' ' + (m >= 3 && m <= 10 ? few : m >= 11 ? many : hundred);
+  }
+
+  function verseNumber(s) {
+    const d = String(s).trim()
+      .replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 0x660)
+      .replace(/[۰-۹]/g, (c) => c.charCodeAt(0) - 0x6f0);
+    const n = /^\d+$/.test(d) ? Number(d) : NaN;
+    return n >= 1 && n <= corpus.verses.length ? n : null;
+  }
+
+  // ------------------------------------------------------------ preferences
+
+  function loadPrefs() {
+    const p = { size: 'm', theme: 'auto', qari: true };
+    try {
+      Object.assign(p, JSON.parse(localStorage.getItem(PREFS_KEY)) || {});
+    } catch (e) { /* private mode or blocked storage: keep defaults */ }
+    return p;
+  }
+
+  function applyPrefs() {
+    const root = document.documentElement;
+    root.setAttribute('data-size', prefs.size);
+    root.setAttribute('data-qari', prefs.qari ? 'on' : 'off');
+    if (prefs.theme === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', prefs.theme);
+    // Browser/status bar color: follow the chosen theme, or each meta's media query on auto.
+    for (const m of all('meta[name=theme-color]')) {
+      const own = m.media.includes('dark') ? 'dark' : 'light';
+      m.content = THEME_COLORS[prefs.theme === 'auto' ? own : prefs.theme];
+    }
+    for (const r of all('input[name=size]')) r.checked = r.value === prefs.size;
+    for (const r of all('input[name=theme]')) r.checked = r.value === prefs.theme;
+    $('qari').checked = prefs.qari;
+  }
+
+  function setPref(key, value) {
+    prefs[key] = value;
+    applyPrefs();
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch (e) { /* not persisted; still applied for this visit */ }
+  }
+
+  // ------------------------------------------------------------------ state
+
+  function readState() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const s = {};
+    for (const k of Object.keys(DEFAULTS)) s[k] = p.get(k) ?? DEFAULTS[k];
+    if (!TABS.includes(s.tab)) s.tab = DEFAULTS.tab;
+    if (!S.MODES.includes(s.mode)) s.mode = DEFAULTS.mode;
+    if (!SORTS.includes(s.sort)) s.sort = DEFAULTS.sort;
+    if (!['2', '3', '4', '5'].includes(s.ctx)) s.ctx = DEFAULTS.ctx;
+    if (!(Number(s.bab) >= -1 && Number(s.bab) < corpus.babs.length)) s.bab = DEFAULTS.bab;
+    return s;
+  }
+
+  function setState(changes, push) {
+    Object.assign(state, changes);
+    const p = new URLSearchParams();
+    for (const k of Object.keys(DEFAULTS)) if (state[k] !== DEFAULTS[k]) p.set(k, state[k]);
+    const url = p.toString() ? '#' + p : location.pathname + location.search;
+    history[push ? 'pushState' : 'replaceState'](null, '', url);
+    render();
+  }
+
+  function render() {
+    for (const t of TABS) {
+      $('tab-' + t).setAttribute('aria-selected', String(state.tab === t));
+      $('panel-' + t).hidden = state.tab !== t;
+    }
+    syncControls();
+    if (state.tab === 'read') renderRead();
+    else if (state.tab === 'search') renderSearch();
+    else if (state.tab === 'words') renderWords();
+    else renderSimilar();
+    renderDialog();
+  }
+
+  function syncControls() {
+    const set = (el, v) => { if (el.value !== v) el.value = v; };
+    set($('q'), state.q);
+    set($('w'), state.w);
+    set($('sv'), state.sv);
+    set($('bab'), state.bab);
+    set($('ctx'), state.ctx);
+    $('q').placeholder = PLACEHOLDERS[state.mode];
+    for (const r of all('input[name=mode]')) r.checked = r.value === state.mode;
+    for (const r of all('input[name=sort]')) r.checked = r.value === state.sort;
+    for (const c of all('.prefixes')) c.checked = state.pre === '1';
+    for (const b of all('[data-clear]')) b.hidden = !state[b.dataset.clear];
+  }
+
+  // ------------------------------------------------------------------ verses
+
+  function readerRanges(v) {
+    if (!readerCache.has(v.index)) readerCache.set(v.index, R.readerRanges(v));
+    return readerCache.get(v.index);
+  }
+
+  function halfHtml(v, half, ranges) {
+    const layers = [
+      { cls: 'hl', ranges: ranges.filter((r) => r.half === half) },
+      { cls: 'qari', ranges: readerRanges(v).filter((r) => r.half === half) },
+    ];
+    return S.segments(v.halves[half], layers).map((seg) => {
+      const text = esc(seg.text);
+      if (seg.cls.includes('hl')) return `<mark${seg.cls.includes('qari') ? ' class="qari"' : ''}>${text}</mark>`;
+      return seg.cls.length ? `<span class="qari">${text}</span>` : text;
+    }).join('');
+  }
+
+  // opts: {ranges, meta: show the bab under the verse, extra: html after it}
+  function verseHtml(v, opts) {
+    opts = opts || {};
+    const ranges = opts.ranges || [];
+    const meta = opts.meta ? `<span class="vmeta">${esc(corpus.babs[v.bab].name)}</span>` : '';
+    return `<li class="bayt-row" data-v="${v.index}" tabindex="0">
+  <span class="vnum">${num(v.number)}</span>
+  <div class="bayt"><span class="sadr">${halfHtml(v, 0, ranges)}</span><span class="ajuz">${halfHtml(v, 1, ranges)}</span></div>${meta}${opts.extra || ''}
+</li>`;
+  }
+
+  // Verses in poem order, with a centered bab title wherever the bab changes.
+  function pageHtml(items, babIds) {
+    let html = '';
+    let bab = -1;
+    for (const it of items) {
+      if (it.v.bab !== bab) {
+        bab = it.v.bab;
+        html += `<li class="bab-title"${babIds ? ` id="bab-${bab}"` : ''}>${esc(corpus.babs[bab].name)}</li>`;
+      }
+      html += verseHtml(it.v, it);
+    }
+    return html;
+  }
+
+  // -------------------------------------------------------------- the poem
+
+  function renderRead() {
+    if (drawn.read) return; // the whole poem never changes; draw it once
+    drawn.read = true;
+    $('read-verses').innerHTML = pageHtml(corpus.verses.map((v) => ({ v })), true);
+  }
+
+  // ------------------------------------------------------------------ search
+
+  function renderSearch() {
+    const key = [state.q, state.mode, state.pre, state.bab, shown.search].join('\u0000');
+    if (drawn.search === key) return;
+    drawn.search = key;
+    const empty = !S.queryWords(state.q).length;
+    $('search-hero').hidden = !empty;
+    $('search-summary').hidden = empty;
+    const res = S.search(corpus, { q: state.q, mode: state.mode, prefixes: state.pre === '1', bab: Number(state.bab) });
+    let summary = '';
+    if (res.error) summary = ERRORS[res.error];
+    else if (!empty && !res.results.length) summary = 'لا توجد نتائج. جرّب «جزء كلمة» أو تفعيل السوابق.';
+    else if (state.mode === 'two') summary = count(res.results.length, 'verse');
+    else if (!empty) summary = `${count(res.total, 'place')} في ${count(res.results.length, 'verse')}`;
+    $('search-summary').textContent = summary;
+    $('search-results').innerHTML = pageHtml(res.results.slice(0, shown.search).map((r) => ({ v: corpus.verses[r.verse], ranges: r.ranges })));
+    $('search-more').hidden = res.results.length <= shown.search;
+  }
+
+  // ------------------------------------------------------- word occurrences
+
+  function kwicRowHtml(r) {
+    const seq = r.before.concat([r.word], r.after);
+    const nb = r.before.length;
+    const cut = (k) => k > 0 && seq[k - 1].half !== seq[k].half; // sadr/ajuz boundary before seq[k]
+    const words = (items, offset) => items.map((it, k) => (cut(offset + k) ? SEP + ' ' : '') + esc(it.text)).join(' ');
+    let before = words(r.before, 0);
+    if (cut(nb)) before += ' ' + SEP;
+    return `<li class="kwic-row" data-v="${r.verse}" tabindex="0">
+  <span class="k-num">${num(corpus.verses[r.verse].number)}</span>
+  <span class="k-before"><bdi dir="rtl">${before}</bdi></span>
+  <span class="k-word">${esc(r.word.text)}</span>
+  <span class="k-after">${words(r.after, nb + 1)}</span>
+</li>`;
+  }
+
+  function renderWords() {
+    const key = [state.w, state.pre, state.sort, state.ctx].join('\u0000');
+    if (drawn.words === key) return;
+    drawn.words = key;
+    const empty = !S.queryWords(state.w).length;
+    $('words-empty').hidden = !empty;
+    $('words-summary').hidden = empty;
+    const res = M.concordance(corpus, state.w, { prefixes: state.pre === '1', sort: state.sort, context: Number(state.ctx) });
+    let summary = '';
+    if (res.error) summary = 'اكتب كلمة واحدة.';
+    else if (!empty && !res.rows.length) summary = 'لا توجد نتائج.';
+    else if (!empty) summary = `${count(res.rows.length, 'place')} في ${count(new Set(res.rows.map((r) => r.verse)).size, 'verse')}`;
+    $('words-summary').textContent = summary;
+
+    const side = state.sort === 'before' ? 'قبلها' : 'بعدها';
+    const edge = state.sort === 'before' ? 'في أول البيت' : 'في آخر البيت';
+    $('words-results').innerHTML = res.groups.map((g) => {
+      const head = g.key === null ? '' : `<h3 class="group-head"><span>${g.label ? `${side}: «${esc(g.label)}»` : edge}</span><span class="badge">${num(g.rows.length)}</span></h3>`;
+      return `<section class="group">${head}<ol class="kwic">${g.rows.map(kwicRowHtml).join('')}</ol></section>`;
+    }).join('');
+  }
+
+  // --------------------------------------------------------- similar verses
+
+  function renderSimilar() {
+    const n = verseNumber(state.sv);
+    const key = [n, shown.similar].join('\u0000');
+    if (drawn.similar === key) return;
+    drawn.similar = key;
+    $('similar-more').hidden = true;
+    $('similar-empty').hidden = !!n;
+    $('similar-summary').hidden = !n;
+    if (!n) {
+      $('similar-source').innerHTML = '';
+      $('similar-results').innerHTML = '';
+      return;
+    }
+    ngrams = ngrams || M.buildIndex(corpus);
+    const src = corpus.verses[n - 1];
+    const sims = M.similarVerses(corpus, ngrams, src.index);
+    const srcRanges = sims.flatMap((s) => s.runs.flatMap((r) => S.spanRanges(src, r.i, r.i + r.len)));
+    $('similar-source').innerHTML = verseHtml(src, { ranges: srcRanges, meta: true });
+    $('similar-summary').textContent = sims.length
+      ? `أبيات تشترك معه في كلمتين متتاليتين أو أكثر: ${count(sims.length, 'verse')}، الأقرب أولًا.`
+      : 'لا يشترك هذا البيت مع غيره في كلمتين متتاليتين.';
+    $('similar-results').innerHTML = sims.slice(0, shown.similar).map((s) => {
+      const v = corpus.verses[s.verse];
+      const ranges = s.runs.flatMap((r) => S.spanRanges(v, r.j, r.j + r.len));
+      const shared = [...new Set(s.runs.map((r) => src.words.slice(r.i, r.i + r.len).map((w) => C.wordText(src, w)).join(' ')))];
+      const extra = `<span class="vmeta shared">المشترك: ${shared.map((t) => `«${esc(t)}»`).join('، ')}</span>`;
+      return verseHtml(v, { ranges, meta: true, extra });
+    }).join('');
+    $('similar-more').hidden = sims.length <= shown.similar;
+  }
+
+  // ------------------------------------------------------------- verse sheet
+
+  // Half-verse with each word as a button that opens its occurrences.
+  function tappableHtml(v, half, readerWords) {
+    const text = v.halves[half];
+    let out = '';
+    let pos = 0;
+    v.words.forEach((w, i) => {
+      if (w.half !== half) return;
+      const word = esc(text.slice(w.s, w.e));
+      const cls = readerWords.has(i) ? 'w qari' : 'w';
+      out += esc(text.slice(pos, w.s)) + `<button type="button" class="${cls}" data-w="${word}">${word}</button>`;
+      pos = w.e;
+    });
+    return out + esc(text.slice(pos));
+  }
+
+  function drawDialog() {
+    const v = corpus.verses[context.center];
+    $('dialog-title').textContent = `البيت ${num(v.number)}`;
+    $('dialog-bab').textContent = corpus.babs[v.bab].name;
+    let html = '';
+    for (let k = context.from; k < context.to; k++) {
+      const u = corpus.verses[k];
+      const bab = corpus.babs[u.bab];
+      if (k === bab.start) html += `<li class="bab-title">${esc(bab.name)}</li>`;
+      const readerWords = new Set(R.readerSpans(u).flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i)));
+      html += `<li class="bayt-row${k === context.center ? ' current' : ''}">
+  <span class="vnum">${num(u.number)}</span>
+  <div class="bayt"><span class="sadr">${tappableHtml(u, 0, readerWords)}</span><span class="ajuz">${tappableHtml(u, 1, readerWords)}</span></div>
+</li>`;
+    }
+    $('dialog-verses').innerHTML = html;
+    document.querySelector('[data-expand=before]').hidden = context.from === 0;
+    document.querySelector('[data-expand=after]').hidden = context.to === corpus.verses.length;
+    for (const b of all('[data-nav]')) {
+      const to = context.center + Number(b.dataset.nav);
+      b.disabled = to < 0 || to >= corpus.verses.length;
+    }
+  }
+
+  function renderDialog() {
+    const dlg = $('verse-dialog');
+    const n = verseNumber(state.v);
+    if (!n) {
+      context = null;
+      if (dlg.open) dlg.close();
+      return;
+    }
+    const i = n - 1;
+    if (!context || context.center !== i) {
+      context = { center: i, from: Math.max(0, i - 3), to: Math.min(corpus.verses.length, i + 4), scrolled: false };
+      drawDialog();
+    }
+    if (!dlg.open) dlg.showModal();
+    if (!context.scrolled) {
+      context.scrolled = true;
+      dlg.querySelector('.current').scrollIntoView({ block: 'center' });
+    }
+  }
+
+  function openVerse(index) {
+    dialogPushed = true;
+    setState({ v: String(corpus.verses[index].number) }, true);
+  }
+
+  function closeDialog() {
+    if (dialogPushed) {
+      dialogPushed = false;
+      history.back();
+    } else setState({ v: '' });
+  }
+
+  let toastTimer = 0;
+  function toast(message) {
+    const el = $('toast');
+    el.textContent = message;
+    // A popover sits above the modal sheet; without popover support, unhide.
+    if (el.showPopover) {
+      if (el.matches(':popover-open')) el.hidePopover();
+      el.showPopover();
+    } else el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.hidePopover ? el.hidePopover() : (el.hidden = true)), 1800);
+  }
+
+  async function copyVerse() {
+    const v = corpus.verses[context.center];
+    const text = `${v.halves[0]} * ${v.halves[1]}\n(الشاطبية، البيت ${num(v.number)})`;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('نُسخ البيت');
+    } catch (e) {
+      toast('تعذّر النسخ');
+    }
+  }
+
+  // ------------------------------------------------------------------ events
+
+  const babOptions = corpus.babs
+    .map((b, i) => `<option value="${i}">${esc(b.name)} (${num(b.start + 1)}–${num(b.end)})</option>`)
+    .join('');
+  $('bab').insertAdjacentHTML('beforeend', babOptions);
+  $('read-bab').insertAdjacentHTML('beforeend', babOptions);
+  if ($('toast').showPopover) $('toast').hidden = false; // popover hides it until shown
+
+  for (const b of all('[data-tab]')) {
+    b.addEventListener('click', () => {
+      if (state.tab === b.dataset.tab) return window.scrollTo({ top: 0, behavior: 'smooth' });
+      setState({ tab: b.dataset.tab }, true);
+      window.scrollTo(0, 0);
+    });
+  }
+  for (const f of all('form')) {
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.activeElement.blur(); // hide the on-screen keyboard
+    });
+  }
+  for (const b of all('[data-clear]')) {
+    b.addEventListener('click', () => {
+      setState({ [b.dataset.clear]: '' });
+      $(b.dataset.clear).focus();
+    });
+  }
+
+  $('q').addEventListener('input', (e) => {
+    shown.search = PAGE.search;
+    setState({ q: e.target.value });
+  });
+  for (const r of all('input[name=mode]')) {
+    r.addEventListener('change', () => {
+      shown.search = PAGE.search;
+      setState({ mode: r.value });
+    });
+  }
+  for (const c of all('.prefixes')) {
+    c.addEventListener('change', () => setState({ pre: c.checked ? '1' : '0' }));
+  }
+  $('bab').addEventListener('change', (e) => {
+    shown.search = PAGE.search;
+    setState({ bab: e.target.value });
+  });
+  $('search-more').addEventListener('click', () => {
+    shown.search += PAGE.search;
+    render();
+  });
+  for (const chip of all('[data-q]')) {
+    chip.addEventListener('click', () => {
+      shown.search = PAGE.search;
+      setState({ q: chip.dataset.q, mode: chip.dataset.mode });
+    });
+  }
+
+  $('read-bab').addEventListener('change', (e) => {
+    const title = $('bab-' + e.target.value);
+    if (title) title.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+
+  $('w').addEventListener('input', (e) => setState({ w: e.target.value }));
+  for (const r of all('input[name=sort]')) r.addEventListener('change', () => setState({ sort: r.value }));
+  $('ctx').addEventListener('change', (e) => setState({ ctx: e.target.value }));
+  for (const chip of all('[data-w]')) chip.addEventListener('click', () => setState({ w: chip.dataset.w }));
+
+  $('sv').addEventListener('input', (e) => {
+    shown.similar = PAGE.similar;
+    setState({ sv: e.target.value });
+  });
+  for (const b of all('.step')) {
+    b.addEventListener('click', () => {
+      const n = (verseNumber(state.sv) || 0) + Number(b.dataset.step);
+      shown.similar = PAGE.similar;
+      setState({ sv: String(Math.min(corpus.verses.length, Math.max(1, n))) });
+    });
+  }
+  for (const chip of all('[data-sv]')) {
+    chip.addEventListener('click', () => {
+      shown.similar = PAGE.similar;
+      setState({ sv: chip.dataset.sv });
+    });
+  }
+  $('similar-more').addEventListener('click', () => {
+    shown.similar += PAGE.similar;
+    render();
+  });
+
+  // Verses and occurrence rows open the verse sheet.
+  document.querySelector('main').addEventListener('click', (e) => {
+    const item = e.target.closest('[data-v]');
+    if (item) openVerse(Number(item.dataset.v));
+  });
+  document.querySelector('main').addEventListener('keydown', (e) => {
+    const item = e.target.closest('[data-v]');
+    if (item && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      openVerse(Number(item.dataset.v));
+    }
+  });
+
+  const dlg = $('verse-dialog');
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) return closeDialog(); // backdrop
+    const word = e.target.closest('.w');
+    if (word) {
+      // Replace the sheet's history entry, so back returns to the results.
+      dialogPushed = false;
+      setState({ tab: 'words', w: word.dataset.w, v: '' });
+      window.scrollTo(0, 0);
+    }
+  });
+  dlg.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeDialog();
+  });
+  dlg.querySelector('.close').addEventListener('click', closeDialog);
+  for (const b of all('[data-nav]')) {
+    b.addEventListener('click', () => {
+      const to = context.center + Number(b.dataset.nav);
+      if (to >= 0 && to < corpus.verses.length) setState({ v: String(to + 1) });
+    });
+  }
+  $('dialog-similar').addEventListener('click', () => {
+    const sv = String(corpus.verses[context.center].number);
+    dialogPushed = false;
+    shown.similar = PAGE.similar;
+    setState({ tab: 'similar', sv, v: '' });
+    window.scrollTo(0, 0);
+  });
+  $('dialog-copy').addEventListener('click', copyVerse);
+  for (const b of all('[data-expand]')) {
+    b.addEventListener('click', () => {
+      const before = b.dataset.expand === 'before';
+      const height = dlg.scrollHeight;
+      if (before) context.from = Math.max(0, context.from - 5);
+      else context.to = Math.min(corpus.verses.length, context.to + 5);
+      drawDialog();
+      if (before) dlg.scrollTop += dlg.scrollHeight - height; // keep the view steady
+    });
+  }
+
+  const settings = $('settings-dialog');
+  $('open-settings').addEventListener('click', () => settings.showModal());
+  settings.querySelector('.close').addEventListener('click', () => settings.close());
+  settings.addEventListener('click', (e) => { if (e.target === settings) settings.close(); });
+  for (const r of all('input[name=size]')) r.addEventListener('change', () => setPref('size', r.value));
+  for (const r of all('input[name=theme]')) r.addEventListener('change', () => setPref('theme', r.value));
+  $('qari').addEventListener('change', (e) => setPref('qari', e.target.checked));
+
+  window.addEventListener('popstate', () => {
+    state = readState();
+    if (!state.v) dialogPushed = false;
+    render();
+  });
+
+  applyPrefs();
+  render();
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();

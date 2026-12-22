@@ -1,0 +1,52 @@
+// Offline support: every file is cached on install and served from the cache.
+// Stale-while-revalidate: a deployed update shows up on the next visit
+// without bumping the cache name.
+const CACHE = 'shatibiyyah-v2';
+const ASSETS = [
+  './',
+  'index.html',
+  'styles.css',
+  'manifest.webmanifest',
+  'icon.svg',
+  'fonts/amiri-arabic-400.woff2',
+  'fonts/amiri-arabic-700.woff2',
+  'data/shatibiyyah.js',
+  'src/normalize.js',
+  'src/corpus.js',
+  'src/search.js',
+  'src/mutashabih.js',
+  'src/readers.js',
+  'src/app.js',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(
+    caches.open(CACHE).then(async (cache) => {
+      const cached = await cache.match(e.request, { ignoreSearch: true });
+      const fresh = fetch(e.request)
+        .then((res) => {
+          if (res.ok) cache.put(e.request, res.clone());
+          return res;
+        })
+        .catch(() => cached);
+      if (cached) {
+        e.waitUntil(fresh);
+        return cached;
+      }
+      return fresh;
+    })
+  );
+});

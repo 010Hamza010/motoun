@@ -1,0 +1,193 @@
+// Runs the real browser scripts against a minimal fake DOM (no browser or
+// jsdom here), driving the app through its URL hash and input events.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { ROOT } from '../scripts/build-data.mjs';
+
+const SCRIPTS = ['data/shatibiyyah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
+
+class El {
+  constructor(props) {
+    Object.assign(this, { innerHTML: '', textContent: '', value: '', hidden: false, checked: false, open: false, dataset: {}, attrs: {}, listeners: {} }, props);
+  }
+  setAttribute(k, v) { this.attrs[k] = v; }
+  removeAttribute(k) { delete this.attrs[k]; }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  fire(type, extra) { for (const fn of this.listeners[type] || []) fn({ target: this, preventDefault() {}, ...extra }); }
+  insertAdjacentHTML(_, html) { this.innerHTML += html; }
+  querySelector() { return new El(); }
+  scrollIntoView() {}
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  focus() {}
+  blur() {}
+}
+
+const radios = (name, values) => values.map((value) => new El({ name, value }));
+
+function boot(hash) {
+  const ids = {};
+  const lists = {
+    '[data-tab]': ['read', 'search', 'words', 'similar'].map((tab) => new El({ dataset: { tab } })),
+    'input[name=mode]': radios('mode', ['word', 'part', 'phrase', 'two']),
+    'input[name=sort]': radios('sort', ['after', 'before', 'order']),
+    'input[name=size]': radios('size', ['s', 'm', 'l', 'xl']),
+    'input[name=theme]': radios('theme', ['auto', 'light', 'dark']),
+    '.prefixes': [new El(), new El()],
+    '.step': [new El({ dataset: { step: '-1' } }), new El({ dataset: { step: '1' } })],
+    '[data-expand]': [new El({ dataset: { expand: 'before' } }), new El({ dataset: { expand: 'after' } })],
+    '[data-nav]': [new El({ dataset: { nav: '-1' } }), new El({ dataset: { nav: '1' } })],
+    '[data-clear]': [new El({ dataset: { clear: 'q' } }), new El({ dataset: { clear: 'w' } })],
+    '[data-q]': [new El({ dataset: { q: 'حبل الله', mode: 'phrase' } })],
+    form: [new El(), new El(), new El()],
+    'meta[name=theme-color]': [new El({ media: '(prefers-color-scheme: light)' }), new El({ media: '(prefers-color-scheme: dark)' })],
+  };
+  const single = { main: new El(), '[data-expand=before]': lists['[data-expand]'][0], '[data-expand=after]': lists['[data-expand]'][1] };
+  const location = { hash, pathname: '/', search: '', protocol: 'file:' };
+  const setUrl = (url) => { location.hash = url.startsWith('#') ? url : ''; };
+  const root = new El();
+  const ctx = {
+    document: {
+      documentElement: root,
+      getElementById: (id) => (ids[id] ||= new El({ id })),
+      querySelectorAll: (sel) => lists[sel] || [],
+      querySelector: (sel) => single[sel] || new El(),
+      activeElement: new El(),
+    },
+    location,
+    history: { pushState: (_, __, url) => setUrl(url), replaceState: (_, __, url) => setUrl(url), back() {} },
+    navigator: {},
+    URLSearchParams,
+    addEventListener() {},
+    scrollTo() {},
+  };
+  ctx.self = ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const f of SCRIPTS) vm.runInContext(readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  return { $: ctx.document.getElementById, lists, location, root };
+}
+
+const countOf = (html, cls) => html.split(`class="${cls}"`).length - 1;
+const ONE_WORD = 'اكتب كلمة واحدة، أو اختر «عبارة» أو «كلمتان في بيت».';
+
+test('empty search shows the title page and bab filter', () => {
+  const { $, root } = boot('');
+  assert.equal($('search-hero').hidden, false);
+  assert.equal($('search-summary').hidden, true);
+  assert.equal($('search-results').innerHTML, '');
+  assert.equal($('bab').innerHTML.split('<option').length - 1, 77);
+  // Default preferences apply without storage (localStorage is absent here).
+  assert.equal(root.attrs['data-size'], 'm');
+  assert.equal(root.attrs['data-qari'], 'on');
+});
+
+test('search from the URL renders counts and highlighted verses under bab titles', () => {
+  const { $ } = boot('#q=' + encodeURIComponent('الله'));
+  assert.equal($('search-hero').hidden, true);
+  assert.equal($('search-summary').textContent, '٤١ موضعًا في ٤١ بيتًا');
+  const html = $('search-results').innerHTML;
+  assert.equal(countOf(html, 'bayt-row'), 41);
+  assert.match(html, /<mark>لله<\/mark>/);
+  assert.match(html, /<li class="bab-title">مقدمة الناظم<\/li>/);
+  assert.equal($('search-more').hidden, true);
+});
+
+test('reader names are colored, also inside a search match', () => {
+  const { $ } = boot('#q=' + encodeURIComponent('هشام'));
+  assert.match($('search-results').innerHTML, /<mark class="qari">هشام<\/mark>/);
+  const { $: $2 } = boot('#q=' + encodeURIComponent('لهدمت'));
+  assert.match($2('search-results').innerHTML, /<span class="qari">ابن ذكوان<\/span>/);
+});
+
+test('typing, switching modes and example chips update results and the URL', () => {
+  const { $, lists, location } = boot('');
+  $('q').value = 'حبل الله';
+  $('q').fire('input');
+  assert.equal($('search-summary').textContent, ONE_WORD);
+  lists['input[name=mode]'][2].fire('change'); // phrase
+  assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
+  assert.match($('search-results').innerHTML, /<mark>فحبل الله<\/mark>/);
+  assert.match(decodeURIComponent(location.hash), /q=حبل\+الله&mode=phrase/);
+  assert.equal(lists['[data-clear]'][0].hidden, false);
+  lists['[data-clear]'][0].fire('click');
+  assert.equal($('search-hero').hidden, false);
+  lists['[data-q]'][0].fire('click');
+  assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
+});
+
+test('long result lists are paged', () => {
+  const { $ } = boot('#mode=part&q=' + encodeURIComponent('ال'));
+  assert.equal(countOf($('search-results').innerHTML, 'bayt-row'), 50);
+  assert.equal($('search-more').hidden, false);
+  $('search-more').fire('click');
+  assert.equal(countOf($('search-results').innerHTML, 'bayt-row'), 100);
+});
+
+test('the poem tab shows every verse under its 77 bab titles', () => {
+  const { $ } = boot('#tab=read');
+  const html = $('read-verses').innerHTML;
+  assert.equal(countOf(html, 'bayt-row'), 1173);
+  assert.equal(html.split('class="bab-title" id="bab-').length - 1, 77);
+});
+
+test('word occurrences tab groups rows by the following word', () => {
+  const { $, lists } = boot('#tab=words&w=' + encodeURIComponent('وصل'));
+  assert.equal($('words-empty').hidden, true);
+  assert.match($('words-summary').textContent, /موضعًا في/);
+  const html = $('words-results').innerHTML;
+  assert.equal(countOf(html, 'kwic-row'), 30);
+  assert.match(html, /class="group-head"><span>بعدها: «/);
+  lists['input[name=sort]'][1].fire('change');
+  assert.match($('words-results').innerHTML, /class="group-head"><span>(قبلها: «|في أول البيت)/);
+});
+
+test('similar verses tab lists shared wording', () => {
+  const { $ } = boot('#tab=similar&sv=' + encodeURIComponent('٥٨١'));
+  assert.equal($('similar-empty').hidden, true);
+  assert.equal(countOf($('similar-source').innerHTML, 'bayt-row'), 1);
+  assert.match($('similar-summary').textContent, /^أبيات تشترك معه/);
+  assert.match($('similar-results').innerHTML, /المشترك: «ياء ضم مع فتح ضمه»/);
+  const { $: $2 } = boot('#tab=similar&sv=abc');
+  assert.equal($2('similar-empty').hidden, false);
+});
+
+test('verse sheet opens from the URL with tappable words and moves between verses', () => {
+  const { $, lists } = boot('#v=1');
+  assert.equal($('verse-dialog').open, true);
+  assert.equal($('dialog-title').textContent, 'البيت ١');
+  const html = $('dialog-verses').innerHTML;
+  assert.equal(countOf(html, 'bayt-row current'), 1);
+  assert.equal(countOf(html, 'bayt-row'), 3); // the three verses after it
+  assert.match(html, /<button type="button" class="w" data-w="بدأت">بدأت<\/button>/);
+  assert.equal(lists['[data-nav]'][0].disabled, true);
+  lists['[data-nav]'][1].fire('click');
+  assert.equal($('dialog-title').textContent, 'البيت ٢');
+});
+
+test('tapping a word in the sheet opens its occurrences', () => {
+  const { $, location } = boot('#v=5');
+  const word = { closest: (sel) => (sel === '.w' ? { dataset: { w: 'فحبل' } } : null) };
+  $('verse-dialog').fire('click', { target: word });
+  assert.equal($('verse-dialog').open, false);
+  assert.match(decodeURIComponent(location.hash), /^#tab=words&w=فحبل$/);
+  assert.match($('words-summary').textContent, /موضع واحد/);
+});
+
+test('settings change text size, theme and reader colors', () => {
+  const { $, lists, root } = boot('');
+  lists['input[name=size]'][3].fire('change');
+  assert.equal(root.attrs['data-size'], 'xl');
+  const metas = () => lists['meta[name=theme-color]'].map((m) => m.content);
+  assert.deepEqual(metas(), ['#f7f0de', '#15120d']);
+  lists['input[name=theme]'][2].fire('change');
+  assert.equal(root.attrs['data-theme'], 'dark');
+  assert.deepEqual(metas(), ['#15120d', '#15120d']); // status bar follows a manual theme
+  lists['input[name=theme]'][0].fire('change');
+  assert.equal(root.attrs['data-theme'], undefined);
+  assert.deepEqual(metas(), ['#f7f0de', '#15120d']);
+  $('qari').fire('change', { target: { checked: false } });
+  assert.equal(root.attrs['data-qari'], 'off');
+});
