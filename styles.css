@@ -34,6 +34,12 @@
   --verse-size: 1.4rem;
   --verse-font: "Amiri", "Noto Naskh Arabic", "Traditional Arabic", "Geeza Pro", serif;
   --ui-font: system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
+  /* Stacking order, lowest first. Dialogs and the toast use the browser's top
+     layer, above all of these. */
+  --z-content: 1; /* framed text over its ornament */
+  --z-bar: 2; /* pinned header/footer inside a sheet, over the framed text */
+  --z-toolbar: 10; /* pinned search toolbar, over the page */
+  --z-nav: 20; /* tab bar, over everything on the page */
   --nav-h: 64px;
   --top-nav-h: 57px;
   --gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -141,7 +147,7 @@ button { cursor: pointer; }
 .frame.thin { padding: 7px; }
 .frame-inner {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-content);
   background: var(--sheet);
   border: 1px solid var(--crimson);
   outline: 3px double var(--orn-line);
@@ -200,7 +206,7 @@ button { cursor: pointer; }
 .nav {
   position: fixed;
   inset: auto 0 0;
-  z-index: 20;
+  z-index: var(--z-nav);
   display: flex;
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--sheet) 88%, transparent);
@@ -252,7 +258,7 @@ main {
 .toolbar {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: var(--z-toolbar);
   display: grid;
   /* minmax(0, …): never widen to a child's natural width (fields, long menus). */
   grid-template-columns: minmax(0, 1fr);
@@ -670,7 +676,7 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 .sheet-head {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--z-bar);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -738,6 +744,7 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 .sheet-foot {
   position: sticky;
   bottom: 0;
+  z-index: var(--z-bar); /* without it the framed verses scroll over the selection bar */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -779,7 +786,7 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
   inset: auto 0;
   border: 0;
   bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
-  z-index: 50;
+  z-index: calc(var(--z-nav) + 1); /* fallback when popovers are unsupported */
   width: max-content;
   max-width: calc(100vw - 32px);
   margin: 0 auto;

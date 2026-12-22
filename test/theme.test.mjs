@@ -77,3 +77,17 @@ test('layout guards against content wider than a phone screen', () => {
   assert.match(rule('.select-chip select'), /width: 100%/);
   assert.match(rule('.pager .btn > span'), /grid-template-columns: minmax\(0, 1fr\)/);
 });
+
+test('stacking: every pinned element has a z-index from the ordered scale', () => {
+  const z = Object.fromEntries(Object.entries(light).filter(([k]) => k.startsWith('z-')).map(([k, v]) => [k, Number(v)]));
+  assert.ok(z['z-content'] < z['z-bar'] && z['z-bar'] < z['z-toolbar'] && z['z-toolbar'] < z['z-nav'], JSON.stringify(z));
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => [sel.trim().split('\n').pop().trim(), body]);
+  const stacked = new Set(rules.filter(([, body]) => /z-index:/.test(body)).map(([sel]) => sel));
+  for (const [sel, body] of rules) {
+    const zi = body.match(/z-index:\s*([^;]+);/);
+    if (zi) assert.match(zi[1], /var\(--z-/, `${sel}: use the z-index scale, not ${zi[1]}`);
+    // Sticky/fixed bars must say where they stack (here or in another rule for
+    // the same selector), or scrolling content can cover them.
+    if (/position:\s*(sticky|fixed)/.test(body)) assert.ok(stacked.has(sel), `${sel}: pinned without a z-index`);
+  }
+});
