@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT, EXPECTED_VERSES, build, parsePrimary, readSource, serializeJson } from '../scripts/build-data.mjs';
+import { ROOT, EXPECTED_VERSES, build, parseMatnTxt, readSource, serializeJson } from '../scripts/build-data.mjs';
 
 const require = createRequire(import.meta.url);
 const { buildCorpus } = require('../src/corpus.js');
@@ -20,8 +20,8 @@ test(`shatibiyyah.json has ${EXPECTED_VERSES} numbered verses with the expected 
   });
 });
 
-test('verse text and babs are copied verbatim from the primary source', () => {
-  const primary = parsePrimary(readSource('primary'));
+test('verse text (vocalized) and babs are copied verbatim from the primary source, matn.txt', () => {
+  const primary = parseMatnTxt(readSource('primary'));
   data.forEach((v, i) => {
     assert.equal(v.sadr, primary.verses[i].sadr, `verse ${i + 1} sadr`);
     assert.equal(v.ajuz, primary.verses[i].ajuz, `verse ${i + 1} ajuz`);

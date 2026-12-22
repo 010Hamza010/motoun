@@ -11,7 +11,7 @@ The design follows classic printed editions of the poem: ivory paper, Amiri nask
 
 Tabs:
 - **المتن**: the whole poem, bab by bab, with a bab jump menu.
-- **بحث**: exact word, part of word, phrase, or two words in one verse. Ignores tashkeel/tatweel; أ إ آ ٱ = ا, ى = ي, ة = ه. Optional prefixes و ف ب ل ك ال (also لل as in للناس، لله). Bab filter; tap a verse to see the verses around it.
+- **بحث**: exact word, part of word, phrase, or two words in one verse. Text is always shown with tashkeel; search ignores tashkeel/tatweel and treats أ إ آ ٱ = ا, ءا = ا (القرءان = القرآن), ى = ي, ة = ه. Optional prefixes و ف ب ل ك ال (also لل as in للناس، لله). Bab filter; tap a verse to see the verses around it.
 - **مواضع الكلمة**: every occurrence with the words before and after, sorted and grouped by the neighbouring words so similar wording sits together.
 - **أبيات متشابهة**: verses sharing two or more consecutive words with a given verse, rarest shared wording first.
 
@@ -26,9 +26,9 @@ The URL hash holds the state, so any view can be bookmarked or shared.
 | File | |
 |---|---|
 | `sources/` | Pinned copies of the two sources (commit SHAs and sha256 in `scripts/build-data.mjs`). |
-| `data/shatibiyyah.json` | `{number, bab, sadr, ajuz}` × 1173, copied verbatim from the primary source. |
+| `data/shatibiyyah.json` | `{number, bab, sadr, ajuz}` × 1173, copied verbatim from the primary source `matn.txt` (vocalized). |
 | `data/shatibiyyah.js` | Same data as a script, so the app works without a server. |
-| `data/diff-report.md` | Every difference between the primary and cross-check sources. |
+| `data/diff-report.md` | Every difference between `matn.txt` and the unvocalized cross-check `shatibiya.js`. |
 
 ```sh
 npm run build:data      # regenerate data/ from sources/

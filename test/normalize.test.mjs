@@ -41,3 +41,17 @@ test('tokenize returns nothing for empty or non-word input', () => {
   assert.deepEqual(tokenize(''), []);
   assert.deepEqual(tokenize(' * « » '), []);
 });
+
+test('Quranic ءا matches آ, so القرءان and القرآن find each other', () => {
+  assert.equal(normalize('الْقُرْءَانُ'), 'القران');
+  assert.equal(normalize('القرآن'), 'القران');
+  assert.equal(normalize('ءَاتِ'), 'ات');
+  // A hamza not followed by alef is kept.
+  assert.equal(normalize('شَيْءٌ'), 'شيء');
+});
+
+test('tokenize keeps the hamza of ءا inside the original word range', () => {
+  const text = 'ٱلْقُرْءَانُ';
+  const [t] = tokenize(text);
+  assert.equal(text.slice(t.s, t.e), text);
+});

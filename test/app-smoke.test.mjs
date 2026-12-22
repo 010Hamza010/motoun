@@ -90,16 +90,16 @@ test('search from the URL renders counts and highlighted verses under bab titles
   assert.equal($('search-summary').textContent, '٤١ موضعًا في ٤١ بيتًا');
   const html = $('search-results').innerHTML;
   assert.equal(countOf(html, 'bayt-row'), 41);
-  assert.match(html, /<mark>لله<\/mark>/);
-  assert.match(html, /<li class="bab-title">مقدمة الناظم<\/li>/);
+  assert.match(html, /<mark>لِلَّهِ<\/mark>/); // shown with tashkeel, found without
+  assert.match(html, /<li class="bab-title">خطبة الكتاب<\/li>/);
   assert.equal($('search-more').hidden, true);
 });
 
 test('reader names are colored, also inside a search match', () => {
   const { $ } = boot('#q=' + encodeURIComponent('هشام'));
-  assert.match($('search-results').innerHTML, /<mark class="qari">هشام<\/mark>/);
+  assert.match($('search-results').innerHTML, /<mark class="qari">هِشَامٌ<\/mark>/);
   const { $: $2 } = boot('#q=' + encodeURIComponent('لهدمت'));
-  assert.match($2('search-results').innerHTML, /<span class="qari">ابن ذكوان<\/span>/);
+  assert.match($2('search-results').innerHTML, /<span class="qari">ابْنِ ذَكْوَانَ<\/span>/);
 });
 
 test('typing, switching modes and example chips update results and the URL', () => {
@@ -109,7 +109,7 @@ test('typing, switching modes and example chips update results and the URL', () 
   assert.equal($('search-summary').textContent, ONE_WORD);
   lists['input[name=mode]'][2].fire('change'); // phrase
   assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
-  assert.match($('search-results').innerHTML, /<mark>فحبل الله<\/mark>/);
+  assert.match($('search-results').innerHTML, /<mark>فَحَبْلُ اللَّهِ<\/mark>/);
   assert.match(decodeURIComponent(location.hash), /q=حبل\+الله&mode=phrase/);
   assert.equal(lists['[data-clear]'][0].hidden, false);
   lists['[data-clear]'][0].fire('click');
@@ -128,11 +128,11 @@ test('long result lists are paged', () => {
 
 test('the poem tab shows one bab at a time, never the whole poem', () => {
   const { $ } = boot('#tab=read');
-  assert.equal(countOf($('read-verses').innerHTML, 'bayt-row'), 94); // مقدمة الناظم
+  assert.equal(countOf($('read-verses').innerHTML, 'bayt-row'), 94); // خطبة الكتاب
   assert.equal(countOf($('read-verses').innerHTML, 'bab-title'), 1);
   assert.equal($('read-prev').hidden, true);
   $('read-next').fire('click');
-  assert.match($('read-verses').innerHTML, /<li class="bab-title">باب الاستعاذة<\/li>/);
+  assert.match($('read-verses').innerHTML, /<li class="bab-title">بَابُ الاسْتِعَاذَة<\/li>/);
   assert.equal($('read-prev').hidden, false);
   $('read-bab').fire('change', { target: { value: '76' } });
   assert.equal($('read-next').hidden, true);
@@ -157,7 +157,7 @@ test('similar verses tab lists shared wording', () => {
   assert.equal($('similar-empty').hidden, true);
   assert.equal(countOf($('similar-source').innerHTML, 'bayt-row'), 1);
   assert.match($('similar-summary').textContent, /^أبيات تشترك معه/);
-  assert.match($('similar-results').innerHTML, /المشترك: «ياء ضم مع فتح ضمه»/);
+  assert.match($('similar-results').innerHTML, /المشترك: «يَاءٌ ضُمَّ مَعْ فَتْحِ ضَمِّهِ»/);
   const { $: $2 } = boot('#tab=similar&sv=abc');
   assert.equal($2('similar-empty').hidden, false);
 });
@@ -169,7 +169,7 @@ test('verse sheet opens from the URL with tappable words and moves between verse
   const html = $('dialog-verses').innerHTML;
   assert.equal(countOf(html, 'bayt-row current'), 1);
   assert.equal(countOf(html, 'bayt-row'), 3); // the three verses after it
-  assert.match(html, /<button type="button" class="w" data-w="بدأت">بدأت<\/button>/);
+  assert.match(html, /<button type="button" class="w" data-w="بَدَأْتُ">بَدَأْتُ<\/button>/);
   assert.equal(lists['[data-nav]'][0].disabled, true);
   lists['[data-nav]'][1].fire('click');
   assert.equal($('dialog-title').textContent, 'البيت ٢');

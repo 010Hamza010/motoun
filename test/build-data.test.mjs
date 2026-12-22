@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildVerses, compareVerse, diffRuns, parseCrossCheck, parsePrimary } from '../scripts/build-data.mjs';
+import { buildVerses, compareVerse, diffRuns, parseMatnTxt, parseShatibiyaJs } from '../scripts/build-data.mjs';
 
 const cats = (p, c) => compareVerse(p, c).map((d) => [d.cat, d.a, d.b]);
 
@@ -44,12 +44,12 @@ test('diffRuns returns changed index ranges', () => {
 });
 
 test('parses both source formats', () => {
-  const primary = parsePrimary('/* c */\nwindow.SHATB={"v":[["أ ب","ج د"]],"h":[[0,"باب"]],"rz":[]};\n');
+  const primary = parseShatibiyaJs('/* c */\nwindow.SHATB={"v":[["أ ب","ج د"]],"h":[[0,"باب"]],"rz":[]};\n');
   assert.deepEqual(primary, { verses: [{ sadr: 'أ ب', ajuz: 'ج د' }], babs: [{ start: 0, name: 'باب' }] });
-  const cross = parseCrossCheck('# باب\nأ ب * ج د\n\n# آخر\nه و * ز\n');
+  const cross = parseMatnTxt('# باب\nأ ب * ج د\n\n# آخر\nه و * ز\n');
   assert.deepEqual(cross.babs, [{ start: 0, name: 'باب' }, { start: 1, name: 'آخر' }]);
   assert.deepEqual(cross.verses[1], { sadr: 'ه و', ajuz: 'ز' });
-  assert.throws(() => parseCrossCheck('أ ب ج\n'), /exactly one "\*"/);
+  assert.throws(() => parseMatnTxt('أ ب ج\n'), /exactly one "\*"/);
 });
 
 test('buildVerses rejects a wrong verse count instead of padding or trimming', () => {
