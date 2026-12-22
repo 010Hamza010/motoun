@@ -5,8 +5,9 @@
   "scripts": {
     "build:data": "node scripts/build-data.mjs",
     "fetch:sources": "node scripts/build-data.mjs --fetch",
-    "build:tayyibah": "node scripts/build-tayyibah.mjs",
+    "build:shamela": "node scripts/build-shamela.mjs",
     "fetch:tayyibah": "node scripts/fetch-shamela.mjs 7795 sources/tayyibah.shamela.txt",
+    "fetch:durrah": "node scripts/fetch-shamela.mjs 7749 sources/durrah.shamela.txt",
     "test": "node --test",
     "serve": "python3 -m http.server 8000"
   }

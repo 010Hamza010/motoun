@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { ROOT } from '../scripts/build-data.mjs';
 
 // The matn data file is preloaded, so opening it is synchronous here.
-const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/tayyibah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
+const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/tayyibah.js', 'data/durrah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
 
 class El {
   constructor(props) {
@@ -81,10 +81,10 @@ test('the landing page lists the moton; only ready ones open', () => {
   assert.equal($('to-home').hidden, true);
   assert.equal(root.attrs['data-view'], 'landing');
   const html = $('moton').innerHTML;
-  assert.equal(countOf(html, 'matn-card ready'), 2);
-  assert.equal(countOf(html, 'matn-card soon'), 1);
+  assert.equal(countOf(html, 'matn-card ready'), 3);
+  assert.equal(countOf(html, 'matn-card soon'), 0);
   assert.match(html, /حرز الأماني ووجه التهاني[\s\S]*١١٧٣ بيتًا[\s\S]*٧٧ بابًا/);
-  assert.match(html, /الدرة المضية[\s\S]*قريبًا/);
+  assert.match(html, /الدرة المضية[\s\S]*٢٤١ بيتًا[\s\S]*٣٧ بابًا/);
   assert.match(html, /طيبة النشر[\s\S]*١٠١٥ بيتًا[\s\S]*٦٤ بابًا/);
   // Default preferences apply without storage (localStorage is absent here).
   assert.equal(root.attrs['data-size'], 'm');
@@ -104,8 +104,8 @@ test('opening a matn from its card, and going back home', () => {
   $('to-home').fire('click');
   assert.equal(location.hash, '');
   assert.equal($('landing').hidden, false);
-  // A matn that is not ready yet falls back to the landing page.
-  const { $: $2, location: l2 } = boot('#m=durrah');
+  // An unknown or not-ready matn falls back to the landing page.
+  const { $: $2, location: l2 } = boot('#m=unknown');
   assert.equal($2('landing').hidden, false);
   assert.equal(l2.hash, '');
 });

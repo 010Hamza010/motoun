@@ -13,6 +13,7 @@ const ASSETS = [
   'data/moton.js',
   'data/shatibiyyah.js',
   'data/tayyibah.js',
+  'data/durrah.js',
   'src/normalize.js',
   'src/corpus.js',
   'src/search.js',

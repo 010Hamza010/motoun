@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT, serializeJson } from '../scripts/build-data.mjs';
-import { ORDER_FIXES, applyOrderFixes, babsFromHeadings, build, markSlips, parseShamelaMatn, readSource } from '../scripts/build-tayyibah.mjs';
+import { MATNS, applyOrderFixes, babsFromHeadings, build, buildVerses, markSlips, parseShamelaMatn, readSource } from '../scripts/build-shamela.mjs';
 import { pageParagraphs } from '../scripts/fetch-shamela.mjs';
 
 const read = (f) => readFileSync(path.join(ROOT, f), 'utf8');
@@ -39,7 +39,23 @@ test('parses verses and headings, skipping front matter and separators', () => {
     { name: 'فصل', count: 1, at: 3 },
     { name: 'ج', count: null, at: 4 },
   ]);
-  assert.throws(() => parseShamelaMatn('١ - بلا فاصل'), /expected one "\.\.\."/);
+  assert.throws(() => parseShamelaMatn('بلا رقم ... ولا شيء'), /expected «N - sadr \.\.\. ajuz»/);
+});
+
+test('Durrah-style headings: numbered, with a bare trailing count or none', () => {
+  const text = ['١ - الْمُقَدِّمَةُ ٢', '١ - ا ب ... ج د', '٢ - ه و ... ز ح', '٤ - هَاءُ الْكِنَايَةِ', '٣ - ط ي ... ك ل', 'تَمَّتْ بِحَمْدِ الله تَعَالَى'].join('\n');
+  const { verses, headings } = parseShamelaMatn(text);
+  assert.equal(verses.length, 3);
+  assert.deepEqual(headings, [{ name: 'الْمُقَدِّمَةُ', count: 2, at: 1 }, { name: 'هَاءُ الْكِنَايَةِ', count: null, at: 3 }]);
+  // The closing line is skipped in both spellings, «تَمَّ» and «تَمَّتْ».
+  assert.equal(parseShamelaMatn('تَمَّ بِحَمْدِ اللهِ تَعَالَى').headings.length, 0);
+});
+
+test('a misprinted verse number is accepted only where a fix says so', () => {
+  const parsed = { verses: [{ number: 1, sadr: 'ا', ajuz: 'ب' }, { number: 1, sadr: 'ج', ajuz: 'د' }] };
+  const babs = [{ name: 'باب', start: 1, count: 2 }];
+  assert.throws(() => buildVerses(parsed, babs, { verses: 2, numberFixes: [] }), /numbering breaks at 2/);
+  assert.deepEqual(buildVerses(parsed, babs, { verses: 2, numberFixes: [{ at: 2, printed: 1 }] }).map((v) => v.number), [1, 2]);
 });
 
 test('bab ranges come from the printed counts; group titles join their first part', () => {
@@ -49,12 +65,14 @@ test('bab ranges come from the printed counts; group titles join their first par
   const late = babsFromHeadings([{ name: 'أ', count: 2, at: 1 }, { name: 'ب', count: 3, at: 4 }], 5);
   assert.deepEqual(late.map((b) => [b.start, b.at]), [[1, 1], [3, 4]]);
   assert.throws(() => babsFromHeadings([{ name: 'أ', count: 2, at: 1 }], 5), /cover 2 verses, expected 5/);
+  assert.throws(() => babsFromHeadings([{ name: 'أ', count: 5, at: 1 }, { name: 'خاتمة', count: null, at: 6 }], 5), /«خاتمة» has no verses/);
 });
 
 test('order fixes move a heading before another', () => {
   const h = [{ name: 'بَابُ وَقفِ حَمْزَةَ' }, { name: 'بَابُ السَّكْتِ' }];
-  assert.deepEqual(applyOrderFixes(h, ORDER_FIXES).map((x) => x.name), ['بَابُ السَّكْتِ', 'بَابُ وَقفِ حَمْزَةَ']);
-  assert.throws(() => applyOrderFixes([{ name: 'x' }], ORDER_FIXES), /not found/);
+  const fixes = MATNS.tayyibah.orderFixes;
+  assert.deepEqual(applyOrderFixes(h, fixes).map((x) => x.name), ['بَابُ السَّكْتِ', 'بَابُ وَقفِ حَمْزَةَ']);
+  assert.throws(() => applyOrderFixes([{ name: 'x' }], fixes), /not found/);
 });
 
 test('reports tashkeel slips without changing the text', () => {
@@ -65,7 +83,7 @@ test('reports tashkeel slips without changing the text', () => {
 
 test('tayyibah.json: 1015 verses copied verbatim, babs as in the edition', () => {
   const data = JSON.parse(read('data/tayyibah.json'));
-  const { verses } = parseShamelaMatn(readSource());
+  const { verses } = parseShamelaMatn(readSource('tayyibah'));
   assert.equal(data.length, 1015);
   data.forEach((v, i) => {
     assert.equal(v.number, i + 1);
@@ -81,9 +99,27 @@ test('tayyibah.json: 1015 verses copied verbatim, babs as in the edition', () =>
   assert.match(babOf(842), /العَنْكَبُوتِ/); // «وَالنَّشْأَةَ…»
 });
 
-test('generated Tayyibah files are up to date', () => {
-  const { verses, report } = build();
-  assert.equal(read('data/tayyibah.json'), serializeJson(verses));
-  assert.equal(read('data/tayyibah-report.md'), report);
-  assert.match(read('data/tayyibah.js'), /\(window\.MATN_DATA = window\.MATN_DATA \|\| \{\}\)\['tayyibah'\] = \[/);
+test('durrah.json: 241 verses copied verbatim, babs as in the edition', () => {
+  const data = JSON.parse(read('data/durrah.json'));
+  const { verses } = parseShamelaMatn(readSource('durrah'));
+  assert.equal(data.length, 241);
+  data.forEach((v, i) => {
+    assert.equal(v.number, i + 1);
+    assert.equal(v.sadr, verses[i].sadr, `verse ${i + 1} sadr`);
+    assert.equal(v.ajuz, verses[i].ajuz, `verse ${i + 1} ajuz`);
+  });
+  assert.equal(verses[238].number, 238); // printed «٢٣٨» twice; counted as 239
+  const babOf = (n) => data[n - 1].bab;
+  assert.match(babOf(18), /هَاءُ الْكِنَايَةِ/); // «وَسَكِّنْ يُؤَدِّهْ…»
+  assert.match(babOf(122), /التَّوْبَةِ/); // «… سُقَاةَ … عُزَيْرُ»
+  assert.match(babOf(213), /الرَّحْمَنِ - عَزَّ وَجَلَّ - إِلَى/); // «الْمُنْشِآتُ»
 });
+
+for (const id of Object.keys(MATNS)) {
+  test(`generated ${id} files are up to date`, () => {
+    const { verses, report } = build(id);
+    assert.equal(read(`data/${id}.json`), serializeJson(verses));
+    assert.equal(read(`data/${id}-report.md`), report);
+    assert.match(read(`data/${id}.js`), new RegExp(`\\(window\\.MATN_DATA = window\\.MATN_DATA \\|\\| \\{\\}\\)\\['${id}'\\] = \\[`));
+  });
+}

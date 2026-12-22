@@ -2,7 +2,7 @@
 
 Static, offline, mobile-first RTL web app to search moton (starting with حرز الأماني ووجه التهاني) and compare متشابه wording. No backend, no dependencies.
 
-The landing page lists every matn in `data/moton.js`; ready ones open into the tabs below (الشاطبية، الطيبة), others show as «قريبًا» (الدرة).
+The landing page lists every matn in `data/moton.js`; ready ones open into the tabs below (الشاطبية، الدرة، الطيبة); a matn without data shows as «قريبًا».
 
 ## Use
 
@@ -38,9 +38,9 @@ Tests check the counts against the data and that the file is cached. A matn's da
 | `sources/` | Pinned copies of the two sources (commit SHAs and sha256 in `scripts/build-data.mjs`). |
 | `data/shatibiyyah.json` | `{number, bab, sadr, ajuz}` × 1173, copied verbatim from the primary source `matn.txt` (vocalized). |
 | `data/shatibiyyah.js` | Same data as a script, so the app works without a server. |
-| `sources/tayyibah.shamela.txt` | طيبة النشر from [Shamela book 7795](https://shamela.ws/book/7795) (ed. محمد تميم الزعبي), fetched with `npm run fetch:tayyibah`. |
-| `data/tayyibah.json` | 1015 verses, verbatim; babs placed by the printed verse counts (`npm run build:tayyibah`). |
-| `data/tayyibah-report.md` | Bab boundaries vs. Shamela heading positions, and tashkeel slips in the digital text. |
+| `sources/<id>.shamela.txt` | طيبة النشر ([book 7795](https://shamela.ws/book/7795)) and الدرة المضية ([book 7749](https://shamela.ws/book/7749)) from Shamela, both ed. محمد تميم الزعبي; `npm run fetch:tayyibah` / `fetch:durrah`. |
+| `data/tayyibah.json`, `data/durrah.json` | 1015 and 241 verses, verbatim; babs placed by the printed verse counts (`npm run build:shamela`). |
+| `data/<id>-report.md` | Bab boundaries vs. Shamela heading positions, metadata fixes with their evidence, and tashkeel slips in the digital text. |
 | `data/diff-report.md` | Every difference between `matn.txt` and the unvocalized cross-check `shatibiya.js`. |
 
 ```sh

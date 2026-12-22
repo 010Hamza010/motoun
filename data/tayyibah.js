@@ -1,4 +1,4 @@
-/* Generated from tayyibah.json by scripts/build-tayyibah.mjs. */
+/* Generated from tayyibah.json by scripts/build-shamela.mjs. */
 (window.MATN_DATA = window.MATN_DATA || {})['tayyibah'] = [
 {"number":1,"bab":"الْمُقَدِّمَةُ","sadr":"قَالَ مُحَمَّدٌ هُوَ ابْنُ الْجَزَريِ","ajuz":"يَاذَا الجَلالِ ارْحَمْهُ وَاسْتُر وَاغْفِرِ"},
 {"number":2,"bab":"الْمُقَدِّمَةُ","sadr":"الْحَمْدُِ للهِ عَلىَ مَا يَسَّرَهْ","ajuz":"مِنْ نَشْرِ مَنْقُولِ حُرُوفِ العَشَرَه"},

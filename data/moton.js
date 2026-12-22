@@ -38,12 +38,30 @@ window.MOTON = [
   },
   {
     id: 'durrah',
-    status: 'soon',
+    status: 'ready',
     known: 'الدرة',
     title: 'الدرة المضية',
     subject: 'في القراءات الثلاث المتممة للعشر',
     author: 'الإمام محمد بن محمد ابن الجزري',
     died: 833,
+    data: 'data/durrah.js',
+    verses: 241,
+    babs: 37,
+    // أبو جعفر، يعقوب، خلف العاشر and their rawis, plus the base readers the
+    // poem compares with («كحفص»، «كقالون»). Left out on purpose: روح (verse
+    // 214 «فروح» is the Quranic word), يعقوب and إسحاق (هود), خلف (خُلْف).
+    readers: {
+      single: ['نافع', 'قالون', 'ورش', 'حمزه', 'الكسائي', 'عاصم', 'حفص', 'شعبه', 'هشام', 'رويس', 'ادريس'],
+      pairs: [
+        [['ابن'], ['وردان', 'جماز', 'عامر', 'كثير', 'ذكوان']],
+        [['ابو', 'ابي', 'ابا'], ['جعفر', 'عمرو']],
+      ],
+    },
+    examples: {
+      search: [['حلا', 'word'], ['خير الانام', 'phrase'], ['افتح اضمم', 'two'], ['همز', 'part']],
+      words: ['حلا', 'افتح', 'خاطب'],
+      similar: [63, 86, 2],
+    },
   },
   {
     id: 'tayyibah',
