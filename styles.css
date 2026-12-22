@@ -35,6 +35,8 @@
   --verse-font: "Amiri", "Noto Naskh Arabic", "Traditional Arabic", "Geeza Pro", serif;
   --ui-font: system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
   --nav-h: 64px;
+  --top-nav-h: 57px;
+  --gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   color-scheme: light;
 }
 
@@ -147,6 +149,10 @@ button { cursor: pointer; }
   padding: 20px 16px;
 }
 .frame.thin .frame-inner { padding: 10px 12px; outline-offset: -5px; }
+@media (max-width: 480px) {
+  .frame.thin { padding: 5px; }
+  .frame.thin .frame-inner { padding: 8px 4px; }
+}
 
 /* ------------------------------------------------------------- appbar */
 
@@ -158,9 +164,10 @@ button { cursor: pointer; }
   gap: 12px;
   max-width: 880px;
   margin: 0 auto;
-  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  padding: calc(10px + env(safe-area-inset-top)) var(--gutter) 10px;
 }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand > div { min-width: 0; }
 .brand-mark { border-radius: 9px; box-shadow: var(--shadow); }
 .brand h1 {
   margin: 0;
@@ -169,7 +176,7 @@ button { cursor: pointer; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.brand p { margin: 0; color: var(--ink-2); font-size: .78rem; }
+.brand p { margin: 0; color: var(--ink-2); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .icon-btn {
   display: inline-grid;
@@ -219,7 +226,7 @@ button { cursor: pointer; }
 main {
   max-width: 880px;
   margin: 0 auto;
-  padding: 0 16px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
+  padding: 0 var(--gutter) calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
 }
 @media (min-width: 900px) {
   .nav {
@@ -227,7 +234,9 @@ main {
     top: 0;
     justify-content: center;
     gap: 6px;
-    padding: 8px 16px;
+    height: var(--top-nav-h);
+    align-items: center;
+    padding: 0 16px;
     border-top: 0;
     border-bottom: 1px solid var(--rule);
   }
@@ -245,11 +254,13 @@ main {
   z-index: 10;
   display: grid;
   gap: 10px;
-  margin: 0 -16px;
-  padding: 12px 16px 10px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 12px var(--gutter) 10px;
   background: linear-gradient(var(--paper) 85%, transparent);
 }
-@media (min-width: 900px) { .toolbar { top: 54px; } }
+@media (min-width: 900px) { .toolbar { top: calc(var(--top-nav-h) - 1px); } }
+/* Short screens (landscape phones): don't pin the toolbar over the results. */
+@media (max-height: 520px) { .toolbar { position: static; } }
 
 .field {
   display: flex;
@@ -295,10 +306,8 @@ main {
   padding: 3px;
   border-radius: 13px;
   background: var(--chip);
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
 }
-.segmented::-webkit-scrollbar { display: none; }
 .segmented label { flex: 1 0 auto; }
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .segmented span {
@@ -351,7 +360,7 @@ main {
   outline: 0;
   background-color: var(--sheet);
   color: var(--ink);
-  font-size: .9rem;
+  font-size: 1rem; /* under 16px, iOS zooms in on focus */
   text-overflow: ellipsis;
 }
 /* Desktop browsers draw the open list with the select's own colors: without
@@ -397,6 +406,7 @@ select optgroup { background-color: var(--sheet); color: var(--ink); }
   margin: 4px 0;
   font: 700 clamp(1.9rem, 8vw, 2.8rem)/1.5 var(--verse-font);
   color: var(--ink);
+  text-wrap: balance;
 }
 .hero-author {
   margin: 18px 0 0;
@@ -447,21 +457,28 @@ select optgroup { background-color: var(--sheet); color: var(--ink); }
 }
 .page:has(.abyat:empty) { display: none; }
 .page.source { margin-top: 10px; outline: 1.5px solid var(--crimson); }
-.abyat { margin: 0; padding: 6px 0; list-style: none; }
-.bayt-row {
-  display: grid;
-  grid-template-columns: 2.4em minmax(0, 1fr);
-  column-gap: .35em;
-  padding: .45em 14px .55em;
-  border-bottom: 1px solid var(--rule);
+.abyat {
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
   font-size: var(--verse-size);
+  /* Layout follows the space the list really has (page, sheet, text size). */
+  container-type: inline-size;
 }
+/* Narrow (phones): the number sits inline before the sadr, as printed, so
+   both half-verses get the full width. */
+.bayt-row {
+  display: flow-root;
+  padding: .4em 12px .5em;
+  border-bottom: 1px solid var(--rule);
+}
+.bayt-row .vnum { float: right; margin-inline-end: .3em; }
 .bayt-row:last-child { border-bottom: 0; }
 .bayt-row[data-v] { cursor: pointer; transition: background .15s; }
 .bayt-row[data-v]:hover { background: color-mix(in srgb, var(--crimson-soft) 45%, transparent); }
 .bayt-row.current { background: var(--crimson-soft); border-radius: 8px; }
 .vnum {
-  padding-top: .55em;
+  padding-top: .6em;
   color: var(--crimson);
   font: 700 .62em/1 var(--verse-font);
   white-space: nowrap;
@@ -471,10 +488,16 @@ select optgroup { background-color: var(--sheet); color: var(--ink); }
 .bayt > span { display: block; }
 /* As printed: sadr from the right margin, ajuz to the left margin. */
 .bayt .ajuz { text-align: end; }
-@media (min-width: 760px) {
+/* Wider: a number column; widest: sadr and ajuz side by side (~15em each). */
+@container (min-width: 26em) {
+  .bayt-row { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); column-gap: .35em; padding-inline: 14px; }
+  .bayt-row .vnum { float: none; margin: 0; }
+}
+@container (min-width: 36em) {
   .bayt { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2em; }
 }
 .vmeta {
+  display: block;
   grid-column: 2;
   color: var(--ink-2);
   font: .58em/1.6 var(--ui-font);
@@ -702,6 +725,7 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 }
 .btn .icon { width: 20px; height: 20px; }
 .btn.primary { border-color: var(--crimson); background: var(--crimson); color: var(--sheet); }
+.bab-title { text-wrap: balance; }
 .hint { flex-basis: 100%; margin: 2px 0 0; color: var(--ink-2); font-size: .8rem; text-align: center; }
 
 .setting {
@@ -731,6 +755,13 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
   font-size: .9rem;
   box-shadow: var(--shadow);
   animation: sheet-in .2s ease-out;
+}
+
+@media (pointer: coarse) {
+  .segmented span { padding-block: 10px; }
+  .chip { padding-block: 8px; }
+  .clear { width: 40px; height: 40px; }
+  .select-chip select { padding-block: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

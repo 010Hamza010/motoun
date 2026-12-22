@@ -58,3 +58,13 @@ test('select boxes and their open lists take theme colors', () => {
   assert.match(css, /select option,\s*select optgroup \{ background-color: var\(--sheet\); color: var\(--ink\); \}/);
   assert.doesNotMatch(css, /select \{[^}]*background: none/);
 });
+
+test('form fields use at least 16px text, so iOS does not zoom in on focus', () => {
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => /(^|[\s,>])(input|select)\b/.test(sel));
+  assert.ok(rules.length > 0);
+  for (const [, sel, body] of rules) {
+    for (const [, size] of body.matchAll(/font(?:-size)?:[^;]*?([\d.]+)rem/g)) {
+      assert.ok(Number(size) >= 1, `${sel.trim()}: ${size}rem`);
+    }
+  }
+});
