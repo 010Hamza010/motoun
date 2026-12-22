@@ -68,3 +68,12 @@ test('form fields use at least 16px text, so iOS does not zoom in on focus', () 
     }
   }
 });
+
+test('layout guards against content wider than a phone screen', () => {
+  const rule = (sel) => css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}'))?.[1] ?? '';
+  assert.match(rule('body'), /overflow-x: clip/);
+  assert.match(rule('.toolbar'), /grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(rule('.field input'), /width: 100%/);
+  assert.match(rule('.select-chip select'), /width: 100%/);
+  assert.match(rule('.pager .btn > span'), /grid-template-columns: minmax\(0, 1fr\)/);
+});

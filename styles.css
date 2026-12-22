@@ -87,6 +87,7 @@ html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 body {
   margin: 0;
   min-height: 100dvh;
+  overflow-x: clip; /* safety net: never scroll sideways (clip keeps sticky working) */
   background: var(--paper);
   color: var(--ink);
   font: 16px/1.6 var(--ui-font);
@@ -253,6 +254,8 @@ main {
   top: 0;
   z-index: 10;
   display: grid;
+  /* minmax(0, …): never widen to a child's natural width (fields, long menus). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin: 0 calc(-1 * var(--gutter));
   padding: 12px var(--gutter) 10px;
@@ -265,6 +268,7 @@ main {
 .field {
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: 6px;
   padding: 0 12px;
   border: 1px solid var(--rule);
@@ -277,6 +281,8 @@ main {
 .field:focus-within { border-color: var(--crimson); box-shadow: 0 0 0 3px var(--crimson-soft), var(--shadow); }
 .field input {
   flex: 1;
+  /* A percentage width lets the field shrink below its ~20-character default. */
+  width: 100%;
   min-width: 0;
   padding: 12px 4px;
   border: 0;
@@ -342,6 +348,7 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   max-width: 100%;
   padding: 0 4px 0 12px;
   border: 1px solid var(--rule);
@@ -353,6 +360,7 @@ main {
 .select-chip.wide { display: flex; }
 .select-chip select {
   flex: 1;
+  width: 100%; /* shrink below the longest bab name */
   min-width: 0;
   max-width: 100%;
   padding: 7px 0;
@@ -550,7 +558,7 @@ mark {
 .pager { display: flex; gap: 10px; margin-top: 12px; }
 .pager .btn { flex: 1; min-width: 0; justify-content: space-between; text-align: start; }
 .pager #read-next { text-align: end; margin-inline-start: auto; }
-.pager .btn > span { display: grid; min-width: 0; }
+.pager .btn > span { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .pager small { color: var(--ink-2); font-weight: 400; font-size: .75rem; }
 .pager-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--verse-font); font-size: 1.05rem; }
 
