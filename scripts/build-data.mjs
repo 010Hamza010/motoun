@@ -319,7 +319,7 @@ async function main() {
   writeFileSync(path.join(out, 'shatibiyyah.json'), json);
   writeFileSync(
     path.join(out, 'shatibiyyah.js'),
-    '/* Generated from shatibiyyah.json by scripts/build-data.mjs. */\nwindow.SHATIBIYYAH = ' + json.trimEnd() + ';\n'
+    "/* Generated from shatibiyyah.json by scripts/build-data.mjs. */\n(window.MATN_DATA = window.MATN_DATA || {})['shatibiyyah'] = " + json.trimEnd() + ';\n'
   );
   writeFileSync(path.join(out, 'diff-report.md'), report);
   console.log(`shatibiyyah.json: ${verses.length} verses`);

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>حرز الأماني · البحث في الشاطبية</title>
-  <meta name="description" content="بحث في متن حرز الأماني ووجه التهاني (الشاطبية) ومقارنة المتشابه، يعمل دون اتصال.">
+  <title>المتون · البحث والمتشابه</title>
+  <meta name="description" content="بحث في متون القراءات ومقارنة المتشابه بين أبياتها، يعمل دون اتصال.">
   <meta name="theme-color" content="#f7f0de" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15120d" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
@@ -29,18 +29,19 @@
   <header class="appbar">
     <div class="band" aria-hidden="true"></div>
     <div class="appbar-row">
-      <div class="brand">
+      <button type="button" class="icon-btn" id="to-home" aria-label="كل المتون" hidden><svg class="icon"><use href="#i-prev"/></svg></button>
+      <a class="brand" href="#" id="brand">
         <img class="brand-mark" src="icon.svg" alt="" width="36" height="36">
         <div>
-          <h1>حرز الأماني ووجه التهاني</h1>
-          <p>متن الشاطبية · البحث والمتشابه</p>
+          <h1 id="brand-title">المتون</h1>
+          <p id="brand-sub">البحث في المتون ومقارنة المتشابه</p>
         </div>
-      </div>
+      </a>
       <button type="button" class="icon-btn" id="open-settings" aria-label="الإعدادات"><svg class="icon"><use href="#i-sliders"/></svg></button>
     </div>
   </header>
 
-  <nav class="nav" role="tablist" aria-label="الأقسام">
+  <nav class="nav" id="nav" role="tablist" aria-label="الأقسام">
     <button type="button" role="tab" id="tab-read" data-tab="read" aria-controls="panel-read"><svg class="icon"><use href="#i-book"/></svg><span>المتن</span></button>
     <button type="button" role="tab" id="tab-search" data-tab="search" aria-controls="panel-search"><svg class="icon"><use href="#i-search"/></svg><span>بحث</span></button>
     <button type="button" role="tab" id="tab-words" data-tab="words" aria-controls="panel-words"><svg class="icon"><use href="#i-kwic"/></svg><span>المواضع</span></button>
@@ -48,6 +49,25 @@
   </nav>
 
   <main>
+    <!-- Landing: every matn on the platform -->
+    <section class="landing" id="landing" hidden>
+      <div class="frame landing-hero">
+        <div class="frame-inner">
+          <p class="hero-pre">منصّة</p>
+          <h2 class="hero-title">المتون</h2>
+          <p class="hero-lead">ابحث في المتون بلا اعتبار للتشكيل، وتتبّع مواضع الكلمات، وقارن المتشابه بين الأبيات.</p>
+        </div>
+      </div>
+      <h2 class="section-title">المتون</h2>
+      <ul class="moton" id="moton"></ul>
+      <ul class="features">
+        <li><svg class="icon"><use href="#i-search"/></svg><b>بحث بلا تشكيل</b><span>النص مشكول في العرض، والبحث يتجاوز التشكيل والسوابق.</span></li>
+        <li><svg class="icon"><use href="#i-kwic"/></svg><b>مواضع الكلمة</b><span>كل مواضعها مع ما قبلها وما بعدها، مرتبة ليظهر موضع الافتراق.</span></li>
+        <li><svg class="icon"><use href="#i-layers"/></svg><b>الأبيات المتشابهة</b><span>ما يشترك من الأبيات في كلمتين متتاليتين أو أكثر.</span></li>
+        <li><svg class="icon"><use href="#i-book"/></svg><b>دون اتصال</b><span>يعمل بعد أول زيارة دون إنترنت.</span></li>
+      </ul>
+    </section>
+
     <!-- المتن: the whole poem, bab by bab -->
     <section class="panel" id="panel-read" role="tabpanel" aria-labelledby="tab-read" hidden>
       <div class="toolbar">
@@ -87,20 +107,14 @@
       <div class="hero" id="search-hero">
         <div class="frame">
           <div class="frame-inner">
-            <p class="hero-pre">متن الشاطبية المسمّى</p>
-            <h2 class="hero-title">حرز الأماني ووجه التهاني</h2>
-            <p class="hero-pre">في القراءات السبع</p>
-            <p class="hero-author">للإمام القاسم بن فِيرُّه الشاطبي الرُّعيني الأندلسي<small>المتوفى سنة ٥٩٠هـ</small></p>
+            <p class="hero-pre" id="matn-known"></p>
+            <h2 class="hero-title" id="matn-title"></h2>
+            <p class="hero-pre" id="matn-subject"></p>
+            <p class="hero-author"><span id="matn-author"></span><small id="matn-died"></small></p>
           </div>
         </div>
-        <div class="examples">
-          <span>جرّب:</span>
-          <button type="button" class="chip" data-q="وصل" data-mode="word">وصل</button>
-          <button type="button" class="chip" data-q="حبل الله" data-mode="phrase">حبل الله</button>
-          <button type="button" class="chip" data-q="سما علا" data-mode="two">سما · علا</button>
-          <button type="button" class="chip" data-q="همز" data-mode="part">…همز…</button>
-        </div>
-        <p class="note">١١٧٣ بيتًا · التشكيل والتطويل لا يؤثران في البحث · يعمل دون اتصال</p>
+        <div class="examples" id="search-examples"></div>
+        <p class="note" id="matn-note"></p>
       </div>
 
       <p class="summary" id="search-summary" aria-live="polite"></p>
@@ -135,12 +149,7 @@
       </div>
       <div class="empty" id="words-empty">
         <p>اكتب كلمة لترى كل مواضعها في المتن، وما قبلها وما بعدها. الترتيب بما بعدها يجمع المواضع المتشابهة متجاورة، فيظهر موضع الافتراق.</p>
-        <div class="examples">
-          <span>جرّب:</span>
-          <button type="button" class="chip" data-w="وصل">وصل</button>
-          <button type="button" class="chip" data-w="الهمز">الهمز</button>
-          <button type="button" class="chip" data-w="سما">سما</button>
-        </div>
+        <div class="examples" id="words-examples"></div>
       </div>
       <p class="summary" id="words-summary" aria-live="polite"></p>
       <div id="words-results"></div>
@@ -160,12 +169,7 @@
       </div>
       <div class="empty" id="similar-empty">
         <p>اختر بيتًا لترى الأبيات التي تشترك معه في كلمتين متتاليتين أو أكثر، الأندر اشتراكًا أولًا. ويمكنك فتح أي بيت من النتائج والضغط على «المتشابه».</p>
-        <div class="examples">
-          <span>أمثلة:</span>
-          <button type="button" class="chip" data-sv="581">٥٨١</button>
-          <button type="button" class="chip" data-sv="845">٨٤٥</button>
-          <button type="button" class="chip" data-sv="540">٥٤٠</button>
-        </div>
+        <div class="examples" id="similar-examples"></div>
       </div>
       <div class="page source"><ol class="abyat" id="similar-source"></ol></div>
       <p class="summary" id="similar-summary" aria-live="polite"></p>
@@ -242,7 +246,7 @@
 
   <noscript><p class="summary">يحتاج هذا التطبيق إلى تفعيل JavaScript.</p></noscript>
 
-  <script src="data/shatibiyyah.js"></script>
+  <script src="data/moton.js"></script>
   <script src="src/normalize.js"></script>
   <script src="src/corpus.js"></script>
   <script src="src/search.js"></script>

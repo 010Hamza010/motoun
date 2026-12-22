@@ -7,7 +7,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT } from '../scripts/build-data.mjs';
 
-const SCRIPTS = ['data/shatibiyyah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
+// The matn data file is preloaded, so opening it is synchronous here.
+const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
 
 class El {
   constructor(props) {
@@ -42,11 +43,10 @@ function boot(hash) {
     '[data-expand]': [new El({ dataset: { expand: 'before' } }), new El({ dataset: { expand: 'after' } })],
     '[data-nav]': [new El({ dataset: { nav: '-1' } }), new El({ dataset: { nav: '1' } })],
     '[data-clear]': [new El({ dataset: { clear: 'q' } }), new El({ dataset: { clear: 'w' } })],
-    '[data-q]': [new El({ dataset: { q: 'حبل الله', mode: 'phrase' } })],
     form: [new El(), new El(), new El()],
     'meta[name=theme-color]': [new El({ media: '(prefers-color-scheme: light)' }), new El({ media: '(prefers-color-scheme: dark)' })],
   };
-  const single = { main: new El(), '[data-expand=before]': lists['[data-expand]'][0], '[data-expand=after]': lists['[data-expand]'][1] };
+  const single = { main: (boot.main = new El()), '[data-expand=before]': lists['[data-expand]'][0], '[data-expand=after]': lists['[data-expand]'][1] };
   const location = { hash, pathname: '/', search: '', protocol: 'file:' };
   const setUrl = (url) => { location.hash = url.startsWith('#') ? url : ''; };
   const root = new El();
@@ -74,15 +74,50 @@ function boot(hash) {
 const countOf = (html, cls) => html.split(`class="${cls}"`).length - 1;
 const ONE_WORD = 'اكتب كلمة واحدة، أو اختر «عبارة» أو «كلمتان في بيت».';
 
-test('empty search shows the title page and bab filter', () => {
+test('the landing page lists the moton; only ready ones open', () => {
   const { $, root } = boot('');
-  assert.equal($('search-hero').hidden, false);
-  assert.equal($('search-summary').hidden, true);
-  assert.equal($('search-results').innerHTML, '');
-  assert.equal($('bab').innerHTML.split('<option').length - 1, 77);
+  assert.equal($('landing').hidden, false);
+  assert.equal($('nav').hidden, true);
+  assert.equal($('to-home').hidden, true);
+  assert.equal(root.attrs['data-view'], 'landing');
+  const html = $('moton').innerHTML;
+  assert.equal(countOf(html, 'matn-card ready'), 1);
+  assert.equal(countOf(html, 'matn-card soon'), 2);
+  assert.match(html, /حرز الأماني ووجه التهاني[\s\S]*١١٧٣ بيتًا[\s\S]*٧٧ بابًا/);
+  assert.match(html, /الدرة المضية[\s\S]*قريبًا/);
   // Default preferences apply without storage (localStorage is absent here).
   assert.equal(root.attrs['data-size'], 'm');
   assert.equal(root.attrs['data-qari'], 'on');
+});
+
+test('opening a matn from its card, and going back home', () => {
+  const { $, location } = boot('');
+  const btn = { dataset: { open: 'read' } };
+  const card = { dataset: { m: 'shatibiyyah' } };
+  $('moton').fire('click', { target: { closest: (sel) => (sel === '.matn-card.ready' ? card : sel === '[data-open]' ? btn : null) } });
+  assert.equal(location.hash, '#m=shatibiyyah&tab=read');
+  assert.equal($('landing').hidden, true);
+  assert.equal($('nav').hidden, false);
+  assert.equal($('brand-title').textContent, 'حرز الأماني ووجه التهاني');
+  assert.equal(countOf($('read-verses').innerHTML, 'bayt-row'), 94);
+  $('to-home').fire('click');
+  assert.equal(location.hash, '');
+  assert.equal($('landing').hidden, false);
+  // A matn that is not ready yet falls back to the landing page.
+  const { $: $2, location: l2 } = boot('#m=durrah');
+  assert.equal($2('landing').hidden, false);
+  assert.equal(l2.hash, '');
+});
+
+test('empty search shows the matn title page and its bab filter', () => {
+  const { $ } = boot('#m=shatibiyyah');
+  assert.equal($('search-hero').hidden, false);
+  assert.equal($('search-summary').hidden, true);
+  assert.equal($('search-results').innerHTML, '');
+  assert.equal($('matn-title').textContent, 'حرز الأماني ووجه التهاني');
+  assert.equal($('matn-note').textContent.split(' · ')[0], '١١٧٣ بيتًا');
+  assert.equal($('bab').innerHTML.split('<option').length - 1, 78); // كل الأبواب + 77
+  assert.match($('search-examples').innerHTML, /data-q="سما علا" data-mode="two">سما · علا</);
 });
 
 test('search from the URL renders counts and highlighted verses under bab titles', () => {
@@ -104,18 +139,19 @@ test('reader names are colored, also inside a search match', () => {
 });
 
 test('typing, switching modes and example chips update results and the URL', () => {
-  const { $, lists, location } = boot('');
+  const { $, lists, location } = boot('#m=shatibiyyah');
   $('q').value = 'حبل الله';
   $('q').fire('input');
   assert.equal($('search-summary').textContent, ONE_WORD);
   lists['input[name=mode]'][2].fire('change'); // phrase
   assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
   assert.match($('search-results').innerHTML, /<mark>فَحَبْلُ اللَّهِ<\/mark>/);
-  assert.match(decodeURIComponent(location.hash), /q=حبل\+الله&mode=phrase/);
+  assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&q=حبل\+الله&mode=phrase$/);
   assert.equal(lists['[data-clear]'][0].hidden, false);
   lists['[data-clear]'][0].fire('click');
   assert.equal($('search-hero').hidden, false);
-  lists['[data-q]'][0].fire('click');
+  const chip = { dataset: { q: 'حبل الله', mode: 'phrase' } };
+  boot.main.fire('click', { target: { closest: (sel) => (sel.includes('[data-q]') ? chip : null) } });
   assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
 });
 
@@ -194,7 +230,7 @@ test('one picked word offers its occurrences or a word search', () => {
   assert.match($('selection-actions').innerHTML, /data-act="words".*data-act="word"/s);
   $('verse-dialog').fire('click', actClick('words'));
   assert.equal($('verse-dialog').open, false);
-  assert.match(decodeURIComponent(location.hash), /^#tab=words&w=فَحَبْلُ$/);
+  assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&tab=words&w=فَحَبْلُ$/);
   assert.match($('words-summary').textContent, /موضع واحد/);
 });
 
@@ -205,7 +241,7 @@ test('consecutive picked words search the phrase', () => {
   assert.equal($('selection-words').textContent, 'فَحَبْلُ اللَّهِ');
   assert.match($('selection-actions').innerHTML, /data-act="phrase".*data-act="two"/s);
   $('verse-dialog').fire('click', actClick('phrase'));
-  assert.match(decodeURIComponent(location.hash), /^#q=فَحَبْلُ\+اللَّهِ&mode=phrase$/);
+  assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&q=فَحَبْلُ\+اللَّهِ&mode=phrase$/);
   assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
 });
 
@@ -234,7 +270,7 @@ test('a word in another verse starts a new selection; clear empties it', () => {
 });
 
 test('settings change text size, theme and reader colors', () => {
-  const { $, lists, root } = boot('');
+  const { $, lists, root } = boot('#m=shatibiyyah');
   lists['input[name=size]'][3].fire('change');
   assert.equal(root.attrs['data-size'], 'xl');
   const metas = () => lists['meta[name=theme-color]'].map((m) => m.content);

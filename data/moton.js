@@ -1,0 +1,57 @@
+/* The moton on the platform, in the order shown on the landing page.
+ *
+ * To add a matn:
+ *  1. Put its verses in data/<id>.js as
+ *     (window.MATN_DATA = window.MATN_DATA || {})['<id>'] = [{number, bab, sadr, ajuz}, …];
+ *  2. Set its entry below to status 'ready' with `data`, `verses` and `babs`
+ *     (a test checks these against the data file).
+ *  3. Add the data file to ASSETS in sw.js (a test checks this too).
+ *
+ * readers: names shown in crimson (normalized: no tashkeel, ة written ه).
+ * `single` words, or `pairs` of [first words, allowed second words]. */
+window.MOTON = [
+  {
+    id: 'shatibiyyah',
+    status: 'ready',
+    known: 'الشاطبية',
+    title: 'حرز الأماني ووجه التهاني',
+    subject: 'في القراءات السبع',
+    author: 'الإمام القاسم بن فِيرُّه الشاطبي الرُّعيني الأندلسي',
+    died: 590,
+    data: 'data/shatibiyyah.js',
+    verses: 1173,
+    babs: 77,
+    // The seven readers and their rawis. Left out on purpose: خلف (in the poem
+    // mostly خُلْف, "disagreement") and علي (the same as على once ى = ي).
+    readers: {
+      single: ['نافع', 'قالون', 'ورش', 'البزي', 'قنبل', 'الدوري', 'السوسي', 'هشام', 'شعبه', 'حفص', 'حمزه', 'خلاد', 'الكسائي', 'عاصم'],
+      pairs: [
+        [['ابن'], ['عامر', 'كثير', 'ذكوان']],
+        [['ابو', 'ابي', 'ابا'], ['عمرو', 'الحارث']],
+      ],
+    },
+    examples: {
+      search: [['وصل', 'word'], ['حبل الله', 'phrase'], ['سما علا', 'two'], ['همز', 'part']],
+      words: ['وصل', 'الهمز', 'سما'],
+      similar: [581, 845, 540],
+    },
+  },
+  {
+    id: 'durrah',
+    status: 'soon',
+    known: 'الدرة',
+    title: 'الدرة المضية',
+    subject: 'في القراءات الثلاث المتممة للعشر',
+    author: 'الإمام محمد بن محمد ابن الجزري',
+    died: 833,
+  },
+  {
+    id: 'tayyibah',
+    status: 'soon',
+    known: 'الطيبة',
+    title: 'طيبة النشر',
+    subject: 'في القراءات العشر',
+    author: 'الإمام محمد بن محمد ابن الجزري',
+    died: 833,
+  },
+];

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import vm from 'node:vm';
 import { ROOT, EXPECTED_VERSES, build, parseMatnTxt, readSource, serializeJson } from '../scripts/build-data.mjs';
 
 const require = createRequire(import.meta.url);
@@ -35,6 +36,21 @@ test('generated files are up to date with the build script', () => {
   assert.equal(read('data/shatibiyyah.json'), serializeJson(verses));
   assert.equal(read('data/diff-report.md'), report);
   const js = read('data/shatibiyyah.js');
-  const json = js.slice(js.indexOf('=') + 1).trim().replace(/;$/, '');
+  const json = js.slice(js.indexOf('[\n'), js.lastIndexOf(']') + 1);
+  assert.match(js, /\(window\.MATN_DATA = window\.MATN_DATA \|\| \{\}\)\['shatibiyyah'\] = \[/);
   assert.deepEqual(JSON.parse(json), data);
+});
+
+test('the registry entry matches the data file', () => {
+  const ctx = {};
+  ctx.window = ctx;
+  vm.runInNewContext(read('data/moton.js'), ctx);
+  const ids = ctx.MOTON.map((m) => m.id);
+  assert.equal(new Set(ids).size, ids.length, 'unique ids');
+  for (const m of ctx.MOTON.filter((x) => x.status === 'ready')) {
+    vm.runInNewContext(read(m.data), ctx);
+    const verses = ctx.MATN_DATA[m.id];
+    assert.equal(verses.length, m.verses, `${m.id} verses`);
+    assert.equal(buildCorpus(verses).babs.length, m.babs, `${m.id} babs`);
+  }
 });

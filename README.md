@@ -1,6 +1,8 @@
-# البحث في الشاطبية
+# المتون
 
-Static, offline, mobile-first RTL web app to search حرز الأماني ووجه التهاني and compare متشابه wording. No backend, no dependencies.
+Static, offline, mobile-first RTL web app to search moton (starting with حرز الأماني ووجه التهاني) and compare متشابه wording. No backend, no dependencies.
+
+The landing page lists every matn in `data/moton.js`; ready ones open into the tabs below, others show as «قريبًا» (الدرة، الطيبة).
 
 ## Use
 
@@ -20,6 +22,14 @@ Tap any verse for a sheet with the verses around it: step to the previous/next v
 Reader names (نافع، ورش، ابن ذكوان…) are detected automatically in `src/readers.js`; خلف and علي are skipped as ambiguous (خُلْف, على).
 
 The URL hash holds the state, so any view can be bookmarked or shared.
+
+## Adding a matn
+
+1. Put its verses in `data/<id>.js`: `(window.MATN_DATA = window.MATN_DATA || {})['<id>'] = [{number, bab, sadr, ajuz}, …];`
+2. In `data/moton.js`, set its entry to `status: 'ready'` with `data`, `verses`, `babs`, and optionally `readers` (names to color) and `examples`.
+3. Add the data file to `ASSETS` in `sw.js`.
+
+Tests check the counts against the data and that the file is cached. A matn's data loads only when it is opened.
 
 ## Data
 

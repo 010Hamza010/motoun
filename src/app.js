@@ -1,25 +1,31 @@
-/* UI wiring. Search state lives in the URL hash, so a view can be bookmarked
- * or shared and the back button closes the verse sheet. Display preferences
- * (text size, theme, reader colors) stay in this browser only. */
+/* UI wiring. The landing page lists the moton (data/moton.js); a matn's
+ * verses are loaded when it is opened. Search state lives in the URL hash, so
+ * a view can be bookmarked or shared and the back button closes the verse
+ * sheet. Display preferences (text size, theme, reader colors) stay in this
+ * browser only. */
 (function () {
   'use strict';
   const S = window.ShatSearch;
   const M = window.ShatMutashabih;
   const C = window.ShatCorpus;
   const R = window.ShatReaders;
-  const corpus = C.buildCorpus(window.SHATIBIYYAH);
+  const MOTON = window.MOTON;
+  let matn = null; // registry entry of the open matn
+  let corpus = null; // its indexed verses
+  let readers = R.createReaders();
+  let loading = null; // id of a matn whose data file is being fetched
 
   const TABS = ['read', 'search', 'words', 'similar'];
   const SORTS = ['after', 'before', 'order'];
   const PAGE = { search: 50, similar: 20 };
-  const DEFAULTS = { tab: 'search', rb: '0', q: '', mode: 'word', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', v: '' };
+  const DEFAULTS = { m: '', tab: 'search', rb: '0', q: '', mode: 'word', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', v: '' };
   const PLACEHOLDERS = { word: 'اكتب كلمة', part: 'اكتب جزءًا من كلمة', phrase: 'اكتب عبارة', two: 'اكتب كلمتين' };
   const ERRORS = {
     oneWord: 'اكتب كلمة واحدة، أو اختر «عبارة» أو «كلمتان في بيت».',
     twoWords: 'اكتب كلمتين بينهما مسافة.',
   };
   const SEP = '<span class="sep" title="بين الشطرين">*</span>';
-  const PREFS_KEY = 'shatibiyyah-prefs';
+  const PREFS_KEY = 'moton-prefs';
   const THEME_COLORS = { light: '#f7f0de', dark: '#15120d' }; // --paper in each theme
 
   let state = readState();
@@ -41,6 +47,7 @@
   const FORMS = {
     place: ['موضع واحد', 'موضعان', 'مواضع', 'موضعًا', 'موضع'],
     verse: ['بيت واحد', 'بيتان', 'أبيات', 'بيتًا', 'بيت'],
+    bab: ['باب واحد', 'بابان', 'أبواب', 'بابًا', 'باب'],
   };
   function count(n, kind) {
     const [one, two, few, many, hundred] = FORMS[kind];
@@ -102,8 +109,8 @@
     if (!S.MODES.includes(s.mode)) s.mode = DEFAULTS.mode;
     if (!SORTS.includes(s.sort)) s.sort = DEFAULTS.sort;
     if (!['2', '3', '4', '5'].includes(s.ctx)) s.ctx = DEFAULTS.ctx;
-    if (!(Number(s.bab) >= -1 && Number(s.bab) < corpus.babs.length)) s.bab = DEFAULTS.bab;
-    if (!(Number(s.rb) >= 0 && Number(s.rb) < corpus.babs.length)) s.rb = DEFAULTS.rb;
+    // Links from before the landing page had no matn: they were all the Shatibiyya.
+    if (!s.m && [...p.keys()].length) s.m = 'shatibiyyah';
     return s;
   }
 
@@ -116,7 +123,16 @@
     render();
   }
 
+  const resetState = () => Object.assign({}, DEFAULTS);
+
   function render() {
+    const entry = MOTON.find((x) => x.id === state.m && x.status === 'ready');
+    if (!entry) {
+      if (state.m) return setState(resetState()); // unknown or not yet available
+      return renderLanding();
+    }
+    if (!matn || matn.id !== entry.id) return loadMatn(entry);
+    showView('matn');
     for (const t of TABS) {
       $('tab-' + t).setAttribute('aria-selected', String(state.tab === t));
       $('panel-' + t).hidden = state.tab !== t;
@@ -144,10 +160,126 @@
     for (const b of all('[data-clear]')) b.hidden = !state[b.dataset.clear];
   }
 
+  // ------------------------------------------------------------- moton
+
+  function showView(view) {
+    const landing = view === 'landing';
+    $('landing').hidden = !landing;
+    $('nav').hidden = landing;
+    $('to-home').hidden = landing;
+    document.documentElement.setAttribute('data-view', view);
+    $('brand-title').textContent = landing ? 'المتون' : matn.title;
+    $('brand-sub').textContent = landing ? 'البحث في المتون ومقارنة المتشابه' : `متن ${matn.known} · البحث والمتشابه`;
+    document.title = landing ? 'المتون · البحث والمتشابه' : `${matn.known} · المتون`;
+    if (landing) for (const t of TABS) $('panel-' + t).hidden = true;
+  }
+
+  // Fetch a matn's data file once (a plain script, so it also works from file://).
+  function loadMatn(entry) {
+    const data = window.MATN_DATA && window.MATN_DATA[entry.id];
+    if (data) {
+      useMatn(entry, data);
+      return render();
+    }
+    if (loading === entry.id) return;
+    loading = entry.id;
+    const failed = () => {
+      loading = null;
+      toast('تعذّر تحميل المتن');
+      setState(resetState());
+    };
+    const script = document.createElement('script');
+    script.src = entry.data;
+    script.onload = () => {
+      loading = null;
+      if (!(window.MATN_DATA && window.MATN_DATA[entry.id])) return failed();
+      if (state.m === entry.id) render();
+    };
+    script.onerror = failed;
+    document.head.appendChild(script);
+  }
+
+  function useMatn(entry, data) {
+    matn = entry;
+    corpus = C.buildCorpus(data);
+    readers = R.createReaders(entry.readers);
+    ngrams = null;
+    readerCache.clear();
+    context = null;
+    selection = null;
+    for (const k of Object.keys(drawn)) delete drawn[k];
+    shown.search = PAGE.search;
+    shown.similar = PAGE.similar;
+    if (!(Number(state.bab) >= -1 && Number(state.bab) < corpus.babs.length)) state.bab = DEFAULTS.bab;
+    if (!(Number(state.rb) >= 0 && Number(state.rb) < corpus.babs.length)) state.rb = DEFAULTS.rb;
+
+    const options = corpus.babs
+      .map((b, i) => `<option value="${i}">${esc(b.name)} (${num(b.start + 1)}–${num(b.end)})</option>`)
+      .join('');
+    $('bab').innerHTML = '<option value="-1">كل الأبواب</option>' + options;
+    $('read-bab').innerHTML = options;
+
+    $('matn-known').textContent = `متن ${entry.known} المسمّى`;
+    $('matn-title').textContent = entry.title;
+    $('matn-subject').textContent = entry.subject;
+    $('matn-author').textContent = 'تأليف ' + entry.author;
+    $('matn-died').textContent = `المتوفى سنة ${num(entry.died)}هـ`;
+    $('matn-note').textContent = `${count(corpus.verses.length, 'verse')} · ${count(corpus.babs.length, 'bab')} · التشكيل لا يؤثر في البحث · يعمل دون اتصال`;
+    const ex = entry.examples || {};
+    const chips = (title, items) => (items.length ? `<span>${title}</span>` + items.join('') : '');
+    const searchLabel = (q, mode) => (mode === 'two' ? q.split(' ').join(' · ') : mode === 'part' ? `…${q}…` : q);
+    $('search-examples').innerHTML = chips('جرّب:', (ex.search || []).map(([q, mode]) =>
+      `<button type="button" class="chip" data-q="${esc(q)}" data-mode="${mode}">${esc(searchLabel(q, mode))}</button>`));
+    $('words-examples').innerHTML = chips('جرّب:', (ex.words || []).map((w) =>
+      `<button type="button" class="chip" data-w="${esc(w)}">${esc(w)}</button>`));
+    $('similar-examples').innerHTML = chips('أمثلة:', (ex.similar || []).map((n) =>
+      `<button type="button" class="chip" data-sv="${n}">${num(n)}</button>`));
+  }
+
+  function matnCardHtml(m) {
+    const ready = m.status === 'ready';
+    const meta = ready
+      ? `<div class="matn-meta"><span>${count(m.verses, 'verse')}</span><span>${count(m.babs, 'bab')}</span></div>`
+      : '<span class="soon-badge">قريبًا</span>';
+    const actions = ready ? `<div class="matn-actions">
+      <button type="button" class="btn primary" data-open="search"><svg class="icon"><use href="#i-search"/></svg>بحث</button>
+      <button type="button" class="btn" data-open="read"><svg class="icon"><use href="#i-book"/></svg>المتن</button>
+      <button type="button" class="btn" data-open="similar"><svg class="icon"><use href="#i-layers"/></svg>المتشابه</button>
+    </div>` : '';
+    return `<li class="matn-card ${ready ? 'ready' : 'soon'}" data-m="${m.id}"${ready ? '' : ' aria-disabled="true"'}>
+  <div class="band" aria-hidden="true"></div>
+  <div class="matn-body">
+    <p class="matn-known">${esc(m.known)}</p>
+    <h3>${esc(m.title)}</h3>
+    <p class="matn-subject">${esc(m.subject)}</p>
+    <p class="matn-author">${esc(m.author)} <small>ت ${num(m.died)}هـ</small></p>
+    ${meta}${actions}
+  </div>
+</li>`;
+  }
+
+  function renderLanding() {
+    showView('landing');
+    if ($('verse-dialog').open) $('verse-dialog').close();
+    if (drawn.landing) return;
+    drawn.landing = true;
+    $('moton').innerHTML = MOTON.map(matnCardHtml).join('');
+  }
+
+  function openMatn(id, tab) {
+    setState(Object.assign(resetState(), { m: id, tab }), true);
+    window.scrollTo(0, 0);
+  }
+
+  function goHome() {
+    setState(resetState(), true);
+    window.scrollTo(0, 0);
+  }
+
   // ------------------------------------------------------------------ verses
 
   function readerRanges(v) {
-    if (!readerCache.has(v.index)) readerCache.set(v.index, R.readerRanges(v));
+    if (!readerCache.has(v.index)) readerCache.set(v.index, readers.readerRanges(v));
     return readerCache.get(v.index);
   }
 
@@ -323,7 +455,7 @@
       const u = corpus.verses[k];
       const bab = corpus.babs[u.bab];
       if (k === bab.start) html += `<li class="bab-title">${esc(bab.name)}</li>`;
-      const readerWords = new Set(R.readerSpans(u).flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i)));
+      const readerWords = new Set(readers.readerSpans(u).flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i)));
       html += `<li class="bayt-row${k === context.center ? ' current' : ''}" data-ctx="${k}">
   <span class="vnum">${num(u.number)}</span>
   <div class="bayt"><span class="sadr">${tappableHtml(u, 0, readerWords)}</span><span class="ajuz">${tappableHtml(u, 1, readerWords)}</span></div>
@@ -454,7 +586,7 @@
 
   async function copyVerse() {
     const v = corpus.verses[context.center];
-    const text = `${v.halves[0]} * ${v.halves[1]}\n(الشاطبية، البيت ${num(v.number)})`;
+    const text = `${v.halves[0]} * ${v.halves[1]}\n(${matn.known}، البيت ${num(v.number)})`;
     try {
       await navigator.clipboard.writeText(text);
       toast('نُسخ البيت');
@@ -465,11 +597,17 @@
 
   // ------------------------------------------------------------------ events
 
-  const babOptions = corpus.babs
-    .map((b, i) => `<option value="${i}">${esc(b.name)} (${num(b.start + 1)}–${num(b.end)})</option>`)
-    .join('');
-  $('bab').insertAdjacentHTML('beforeend', babOptions);
-  $('read-bab').insertAdjacentHTML('beforeend', babOptions);
+  $('moton').addEventListener('click', (e) => {
+    const card = e.target.closest('.matn-card.ready');
+    if (!card) return;
+    const btn = e.target.closest('[data-open]');
+    openMatn(card.dataset.m, btn ? btn.dataset.open : 'search');
+  });
+  $('to-home').addEventListener('click', goHome);
+  $('brand').addEventListener('click', (e) => {
+    e.preventDefault();
+    goHome();
+  });
   if ($('toast').showPopover) $('toast').hidden = false; // popover hides it until shown
 
   for (const b of all('[data-tab]')) {
@@ -513,12 +651,6 @@
     shown.search += PAGE.search;
     render();
   });
-  for (const chip of all('[data-q]')) {
-    chip.addEventListener('click', () => {
-      shown.search = PAGE.search;
-      setState({ q: chip.dataset.q, mode: chip.dataset.mode });
-    });
-  }
 
   function showBab(i) {
     setState({ rb: String(i) });
@@ -531,7 +663,6 @@
   $('w').addEventListener('input', (e) => setState({ w: e.target.value }));
   for (const r of all('input[name=sort]')) r.addEventListener('change', () => setState({ sort: r.value }));
   $('ctx').addEventListener('change', (e) => setState({ ctx: e.target.value }));
-  for (const chip of all('[data-w]')) chip.addEventListener('click', () => setState({ w: chip.dataset.w }));
 
   $('sv').addEventListener('input', (e) => {
     shown.similar = PAGE.similar;
@@ -544,19 +675,25 @@
       setState({ sv: String(Math.min(corpus.verses.length, Math.max(1, n))) });
     });
   }
-  for (const chip of all('[data-sv]')) {
-    chip.addEventListener('click', () => {
-      shown.similar = PAGE.similar;
-      setState({ sv: chip.dataset.sv });
-    });
-  }
   $('similar-more').addEventListener('click', () => {
     shown.similar += PAGE.similar;
     render();
   });
 
-  // Verses and occurrence rows open the verse sheet.
+  // Example chips run their search; verses and occurrence rows open the verse sheet.
+  function runChip(d) {
+    if (d.q !== undefined) {
+      shown.search = PAGE.search;
+      setState({ q: d.q, mode: d.mode });
+    } else if (d.w !== undefined) setState({ w: d.w });
+    else {
+      shown.similar = PAGE.similar;
+      setState({ sv: d.sv });
+    }
+  }
   document.querySelector('main').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-q], [data-w], [data-sv]');
+    if (chip) return runChip(chip.dataset);
     const item = e.target.closest('[data-v]');
     if (item) openVerse(Number(item.dataset.v));
   });

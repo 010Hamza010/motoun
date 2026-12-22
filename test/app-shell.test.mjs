@@ -28,5 +28,14 @@ test('the manifest is valid and its icon exists', () => {
 });
 
 test('browser scripts parse', () => {
-  for (const f of ['src/app.js', 'sw.js']) assert.doesNotThrow(() => new vm.Script(read(f), { filename: f }));
+  for (const f of ['src/app.js', 'sw.js', 'data/moton.js']) assert.doesNotThrow(() => new vm.Script(read(f), { filename: f }));
+});
+
+test('every ready matn has its data file cached for offline use', () => {
+  const ctx = {};
+  ctx.window = ctx;
+  vm.runInNewContext(read('data/moton.js'), ctx);
+  const ready = ctx.MOTON.filter((m) => m.status === 'ready');
+  assert.ok(ready.length >= 1);
+  for (const m of ready) assert.ok(swAssets().includes(m.data), `${m.data} missing from sw.js ASSETS`);
 });

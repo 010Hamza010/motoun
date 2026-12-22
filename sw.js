@@ -1,7 +1,7 @@
 // Offline support: every file is cached on install and served from the cache.
 // Stale-while-revalidate: a deployed update shows up on the next visit
 // without bumping the cache name.
-const CACHE = 'shatibiyyah-v2';
+const CACHE = 'moton-v3';
 const ASSETS = [
   './',
   'index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   'icon.svg',
   'fonts/amiri-arabic-400.woff2',
   'fonts/amiri-arabic-700.woff2',
+  'data/moton.js',
   'data/shatibiyyah.js',
   'src/normalize.js',
   'src/corpus.js',
