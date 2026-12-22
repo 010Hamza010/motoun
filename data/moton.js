@@ -79,6 +79,7 @@ window.MOTON = [
     data: 'data/tayyibah.js',
     verses: 1015,
     babs: 64,
+    sharh: { title: 'شرح طيبة النشر', author: 'ابن الناظم', data: 'data/tayyibah-nazim.js' },
     // The ten readers and their rawis. Left out on purpose: خلف (mostly خُلْف,
     // "disagreement"), روح (would also color الرُّوح in the farsh), and يعقوب
     // and إسحاق (also Quranic words discussed in the farsh).

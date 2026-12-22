@@ -228,14 +228,17 @@
 
   // A commentary often explains several verses together, after the last one:
   // group[i] = {from, to} (0-based) of the verses sharing verse i's commentary.
+  // notes[i] is [] for such a verse, and null when the book does not quote it.
   function useSharh(data) {
     if (!data) return null;
     const group = [];
-    let from = 0;
+    let pending = [];
     data.notes.forEach((paras, i) => {
+      if (paras === null) return void (group[i] = { from: i, to: i });
+      pending.push(i);
       if (!paras.length && i < data.notes.length - 1) return;
-      for (let k = from; k <= i; k++) group[k] = { from, to: i };
-      from = i + 1;
+      for (const k of pending) group[k] = { from: pending[0], to: i };
+      pending = [];
     });
     return Object.assign({}, data, { group });
   }
@@ -244,7 +247,7 @@
 
   function sharhHtml(index) {
     const paras = sharh.notes[sharh.group[index].to];
-    if (!paras.length) return '<p class="sharh-none">لا شرح لهذا البيت في الكتاب.</p>';
+    if (!paras || !paras.length) return '<p class="sharh-none">لم يُشرح هذا البيت في الكتاب.</p>';
     return paras.map((p) => (p === '[تصوير]'
       ? '<p class="sharh-none">[صورة أو جدول في الكتاب المطبوع]</p>'
       : `<p>${esc(p)}</p>`)).join('');

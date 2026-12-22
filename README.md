@@ -17,7 +17,7 @@ Tabs:
 - **مواضع الكلمة**: every occurrence with the words before and after, sorted and grouped by the neighbouring words so similar wording sits together.
 - **أبيات متشابهة**: verses sharing two or more consecutive words with a given verse, rarest shared wording first.
 
-الشاطبية has a commentary, الوافي في شرح الشاطبية (عبد الفتاح القاضي, [Shamela book 38075](https://shamela.ws/book/38075)): it appears under the verse in the verse sheet, and under each bayt in المتن with the «الشرح تحت كل بيت» switch. Verses the book explains together share one commentary, shown after the last of them. It loads the first time it is shown (`npm run fetch:wafi`, `npm run build:sharh`; report in `data/shatibiyyah-wafi-report.md`).
+Commentaries: الشاطبية has الوافي في شرح الشاطبية (عبد الفتاح القاضي, [Shamela book 38075](https://shamela.ws/book/38075)) and الطيبة has شرح طيبة النشر لابن الناظم ([book 29596](https://shamela.ws/book/29596)); `npm run fetch:wafi` / `fetch:nazim`, then `npm run build:sharh`. A commentary appears under the verse in the verse sheet, and under each bayt in المتن with the «الشرح تحت كل بيت» switch. Verses the book explains together share one commentary, shown after the last of them. It loads the first time it is shown; reports in `data/<matn>-<sharh>-report.md`.
 
 Tap any verse for a sheet with the verses around it: step to the previous/next verse, copy it, open its similar verses, or tap a word to see all its occurrences.
 

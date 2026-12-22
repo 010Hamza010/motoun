@@ -326,7 +326,7 @@ async function main() {
   console.log(`diff-report.md: ${cmp.verses.length} verses differ, ${cmp.babs.length} bab names differ`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err.message);
     process.exit(1);
