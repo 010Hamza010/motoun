@@ -19,6 +19,7 @@ class El {
   fire(type, extra) { for (const fn of this.listeners[type] || []) fn({ target: this, preventDefault() {}, ...extra }); }
   insertAdjacentHTML(_, html) { this.innerHTML += html; }
   querySelector() { return new El(); }
+  querySelectorAll() { return []; }
   scrollIntoView() {}
   showModal() { this.open = true; }
   close() { this.open = false; }
@@ -169,19 +170,67 @@ test('verse sheet opens from the URL with tappable words and moves between verse
   const html = $('dialog-verses').innerHTML;
   assert.equal(countOf(html, 'bayt-row current'), 1);
   assert.equal(countOf(html, 'bayt-row'), 3); // the three verses after it
-  assert.match(html, /<button type="button" class="w" data-w="بَدَأْتُ">بَدَأْتُ<\/button>/);
+  assert.match(html, /<button type="button" class="w" data-i="0" aria-pressed="false">بَدَأْتُ<\/button>/);
   assert.equal(lists['[data-nav]'][0].disabled, true);
   lists['[data-nav]'][1].fire('click');
   assert.equal($('dialog-title').textContent, 'البيت ٢');
 });
 
-test('tapping a word in the sheet opens its occurrences', () => {
+// Fake events for the sheet: a word button of verse `ctx` (0-based), or an action.
+const wordClick = (ctx, i) => {
+  const btn = { dataset: { i: String(i) }, classList: { toggle() {} }, setAttribute() {}, closest: (sel) => (sel === '[data-ctx]' ? { dataset: { ctx: String(ctx) } } : null) };
+  return { target: { closest: (sel) => (sel === '.w' ? btn : null) } };
+};
+const actClick = (act) => ({ target: { closest: (sel) => (sel === '[data-act]' ? { dataset: { act } } : null) } });
+
+// Verse 5: وَبَعْدُ فَحَبْلُ اللَّهِ فِينَا كِتَابُهُ * فَجَاهِدْ بِهِ حَبْلَ الْعِدَا مُتَحَبِّلَا
+test('one picked word offers its occurrences or a word search', () => {
   const { $, location } = boot('#v=5');
-  const word = { closest: (sel) => (sel === '.w' ? { dataset: { w: 'فحبل' } } : null) };
-  $('verse-dialog').fire('click', { target: word });
+  assert.equal($('selection').hidden, true);
+  $('verse-dialog').fire('click', wordClick(4, 1));
+  assert.equal($('selection').hidden, false);
+  assert.equal($('sheet-hint').hidden, true);
+  assert.equal($('selection-words').textContent, 'فَحَبْلُ');
+  assert.match($('selection-actions').innerHTML, /data-act="words".*data-act="word"/s);
+  $('verse-dialog').fire('click', actClick('words'));
   assert.equal($('verse-dialog').open, false);
-  assert.match(decodeURIComponent(location.hash), /^#tab=words&w=فحبل$/);
+  assert.match(decodeURIComponent(location.hash), /^#tab=words&w=فَحَبْلُ$/);
   assert.match($('words-summary').textContent, /موضع واحد/);
+});
+
+test('consecutive picked words search the phrase', () => {
+  const { $, location } = boot('#v=5');
+  $('verse-dialog').fire('click', wordClick(4, 1));
+  $('verse-dialog').fire('click', wordClick(4, 2));
+  assert.equal($('selection-words').textContent, 'فَحَبْلُ اللَّهِ');
+  assert.match($('selection-actions').innerHTML, /data-act="phrase".*data-act="two"/s);
+  $('verse-dialog').fire('click', actClick('phrase'));
+  assert.match(decodeURIComponent(location.hash), /^#q=فَحَبْلُ\+اللَّهِ&mode=phrase$/);
+  assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
+});
+
+test('two separate words search both in one verse; three need to be consecutive', () => {
+  const { $ } = boot('#v=5');
+  $('verse-dialog').fire('click', wordClick(4, 1));
+  $('verse-dialog').fire('click', wordClick(4, 4));
+  assert.equal($('selection-words').textContent, 'فَحَبْلُ … كِتَابُهُ');
+  assert.doesNotMatch($('selection-actions').innerHTML, /data-act="phrase"/);
+  assert.match($('selection-actions').innerHTML, /data-act="two"/);
+  $('verse-dialog').fire('click', wordClick(4, 6));
+  assert.match($('selection-actions').innerHTML, /اختر كلمات متتالية/);
+  // Untapping a word drops it again.
+  $('verse-dialog').fire('click', wordClick(4, 6));
+  assert.match($('selection-actions').innerHTML, /data-act="two"/);
+});
+
+test('a word in another verse starts a new selection; clear empties it', () => {
+  const { $ } = boot('#v=5');
+  $('verse-dialog').fire('click', wordClick(4, 1));
+  $('verse-dialog').fire('click', wordClick(5, 0));
+  assert.equal($('selection-words').textContent.split(' ').length, 1);
+  $('selection-clear').fire('click');
+  assert.equal($('selection').hidden, true);
+  assert.equal($('sheet-hint').hidden, false);
 });
 
 test('settings change text size, theme and reader colors', () => {

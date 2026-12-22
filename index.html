@@ -192,9 +192,16 @@
       </div>
       <button type="button" class="expand" data-expand="after">أبيات تالية</button>
       <footer class="sheet-foot">
+        <div class="selection" id="selection" hidden>
+          <div class="selection-head">
+            <span class="selection-words" id="selection-words"></span>
+            <button type="button" class="clear" id="selection-clear" aria-label="إلغاء التحديد"><svg class="icon"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="selection-actions" id="selection-actions"></div>
+        </div>
         <button type="button" class="btn primary" id="dialog-similar"><svg class="icon"><use href="#i-layers"/></svg>المتشابه</button>
         <button type="button" class="btn" id="dialog-copy"><svg class="icon"><use href="#i-copy"/></svg>نسخ البيت</button>
-        <p class="hint">اضغط على أي كلمة لعرض مواضعها.</p>
+        <p class="hint" id="sheet-hint">اضغط على كلمة أو أكثر لتحديدها والبحث عنها.</p>
       </footer>
     </div>
   </dialog>

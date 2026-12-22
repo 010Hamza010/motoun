@@ -706,8 +706,35 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
   font: inherit;
   transition: background .12s;
 }
-.w:hover,
-.w:focus-visible { outline: none; background: var(--hl); color: var(--hl-ink); }
+.w:hover { background: color-mix(in srgb, var(--hl) 55%, transparent); }
+.w:focus-visible { outline: 2px solid var(--crimson); outline-offset: 1px; }
+.w.sel { background: var(--hl); color: var(--hl-ink); box-shadow: 0 0 0 .08em var(--gold); }
+
+/* Picked words and what can be done with them, in the sheet footer. */
+.selection {
+  flex-basis: 100%;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--crimson);
+  border-radius: 14px;
+  background: var(--sheet);
+  animation: sheet-in .18s ease-out;
+}
+.selection-head { display: flex; align-items: center; gap: 8px; }
+.selection-words {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font: 1.2rem/1.7 var(--verse-font);
+  overflow-wrap: anywhere;
+}
+.selection-words::before { content: "«"; color: var(--crimson); }
+.selection-words::after { content: "»"; color: var(--crimson); }
+.selection-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.selection-actions .hint { text-align: start; }
+/* While words are picked, the verse actions step aside. */
+.sheet-foot[data-selecting="true"] > .btn { display: none; }
 .sheet-foot {
   position: sticky;
   bottom: 0;

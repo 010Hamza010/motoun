@@ -29,6 +29,7 @@
   let ngrams = null; // similar-verse index, built on first use
   let dialogPushed = false; // whether the open verse sheet has its own history entry
   let context = null; // verses in the sheet: {center, from, to, scrolled}
+  let selection = null; // words picked in the sheet: {verse, words: Set of word indexes, text}
   const readerCache = new Map();
 
   const $ = (id) => document.getElementById(id);
@@ -297,7 +298,7 @@
 
   // ------------------------------------------------------------- verse sheet
 
-  // Half-verse with each word as a button that opens its occurrences.
+  // Half-verse with each word as a toggle button for selecting words to search.
   function tappableHtml(v, half, readerWords) {
     const text = v.halves[half];
     let out = '';
@@ -305,8 +306,9 @@
     v.words.forEach((w, i) => {
       if (w.half !== half) return;
       const word = esc(text.slice(w.s, w.e));
-      const cls = readerWords.has(i) ? 'w qari' : 'w';
-      out += esc(text.slice(pos, w.s)) + `<button type="button" class="${cls}" data-w="${word}">${word}</button>`;
+      const sel = !!selection && selection.verse === v.index && selection.words.has(i);
+      const cls = 'w' + (readerWords.has(i) ? ' qari' : '') + (sel ? ' sel' : '');
+      out += esc(text.slice(pos, w.s)) + `<button type="button" class="${cls}" data-i="${i}" aria-pressed="${sel}">${word}</button>`;
       pos = w.e;
     });
     return out + esc(text.slice(pos));
@@ -322,7 +324,7 @@
       const bab = corpus.babs[u.bab];
       if (k === bab.start) html += `<li class="bab-title">${esc(bab.name)}</li>`;
       const readerWords = new Set(R.readerSpans(u).flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i)));
-      html += `<li class="bayt-row${k === context.center ? ' current' : ''}">
+      html += `<li class="bayt-row${k === context.center ? ' current' : ''}" data-ctx="${k}">
   <span class="vnum">${num(u.number)}</span>
   <div class="bayt"><span class="sadr">${tappableHtml(u, 0, readerWords)}</span><span class="ajuz">${tappableHtml(u, 1, readerWords)}</span></div>
 </li>`;
@@ -341,12 +343,14 @@
     const n = verseNumber(state.v);
     if (!n) {
       context = null;
+      clearSelection();
       if (dlg.open) dlg.close();
       return;
     }
     const i = n - 1;
     if (!context || context.center !== i) {
       context = { center: i, from: Math.max(0, i - 3), to: Math.min(corpus.verses.length, i + 4), scrolled: false };
+      clearSelection();
       drawDialog();
     }
     if (!dlg.open) dlg.showModal();
@@ -354,6 +358,73 @@
       context.scrolled = true;
       dlg.querySelector('.current').scrollIntoView({ block: 'center' });
     }
+  }
+
+  // ------------------------------------------------------ word selection
+
+  function setSelected(btn, on) {
+    btn.classList.toggle('sel', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+
+  function clearSelection() {
+    for (const b of $('verse-dialog').querySelectorAll('.w.sel')) setSelected(b, false);
+    selection = null;
+    renderSelection();
+  }
+
+  // Tapping words selects them, within one verse; a word in another verse
+  // starts a new selection.
+  function toggleWord(btn) {
+    const verse = Number(btn.closest('[data-ctx]').dataset.ctx);
+    const i = Number(btn.dataset.i);
+    if (!selection || selection.verse !== verse) {
+      clearSelection();
+      selection = { verse, words: new Set(), text: '' };
+    }
+    const on = !selection.words.has(i);
+    if (on) selection.words.add(i);
+    else selection.words.delete(i);
+    setSelected(btn, on);
+    renderSelection();
+  }
+
+  // What can be done with n picked words.
+  function selectionActions(n, consecutive) {
+    if (n === 1) return [['words', 'مواضع الكلمة'], ['word', 'بحث']];
+    const acts = [];
+    if (consecutive) acts.push(['phrase', 'بحث عن العبارة']);
+    if (n === 2) acts.push(['two', 'كلمتان في بيت']);
+    return acts;
+  }
+
+  function renderSelection() {
+    const idx = selection ? [...selection.words].sort((a, b) => a - b) : [];
+    $('selection').hidden = !idx.length;
+    $('sheet-hint').hidden = idx.length > 0;
+    document.querySelector('.sheet-foot').setAttribute('data-selecting', String(idx.length > 0));
+    if (!idx.length) return;
+    const v = corpus.verses[selection.verse];
+    const words = idx.map((i) => C.wordText(v, v.words[i]));
+    const consecutive = idx.every((i, k) => k === 0 || i === idx[k - 1] + 1);
+    selection.text = words.join(' ');
+    $('selection-words').textContent = consecutive ? selection.text : words.join(' … ');
+    const acts = selectionActions(idx.length, consecutive);
+    $('selection-actions').innerHTML = acts.length
+      ? acts.map(([act, label], k) => `<button type="button" class="btn${k === 0 ? ' primary' : ''}" data-act="${act}">${label}</button>`).join('')
+      : '<p class="hint">للعبارة اختر كلمات متتالية، أو اختر كلمتين فقط.</p>';
+  }
+
+  function runSelection(act) {
+    const q = selection.text;
+    // Replace the sheet's history entry, so back returns to where it was opened.
+    dialogPushed = false;
+    if (act === 'words') setState({ tab: 'words', w: q, v: '' });
+    else {
+      shown.search = PAGE.search;
+      setState({ tab: 'search', q, mode: act, bab: '-1', v: '' });
+    }
+    window.scrollTo(0, 0);
   }
 
   function openVerse(index) {
@@ -501,13 +572,11 @@
   dlg.addEventListener('click', (e) => {
     if (e.target === dlg) return closeDialog(); // backdrop
     const word = e.target.closest('.w');
-    if (word) {
-      // Replace the sheet's history entry, so back returns to the results.
-      dialogPushed = false;
-      setState({ tab: 'words', w: word.dataset.w, v: '' });
-      window.scrollTo(0, 0);
-    }
+    if (word) return toggleWord(word);
+    const act = e.target.closest('[data-act]');
+    if (act) runSelection(act.dataset.act);
   });
+  $('selection-clear').addEventListener('click', clearSelection);
   dlg.addEventListener('cancel', (e) => {
     e.preventDefault();
     closeDialog();
