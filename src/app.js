@@ -14,6 +14,8 @@
   let corpus = null; // its indexed verses
   let readers = R.createReaders();
   let loading = null; // id of a matn whose data file is being fetched
+  let sharh = null; // the open matn's commentary {title, author, notes: [[paragraphs] per verse], group}
+  let sharhLoading = false;
 
   const TABS = ['read', 'search', 'words', 'similar'];
   const SORTS = ['after', 'before', 'order'];
@@ -68,7 +70,7 @@
   // ------------------------------------------------------------ preferences
 
   function loadPrefs() {
-    const p = { size: 'm', theme: 'auto', qari: true };
+    const p = { size: 'm', theme: 'auto', qari: true, sharh: false };
     try {
       Object.assign(p, JSON.parse(localStorage.getItem(PREFS_KEY)) || {});
     } catch (e) { /* private mode or blocked storage: keep defaults */ }
@@ -89,6 +91,7 @@
     for (const r of all('input[name=size]')) r.checked = r.value === prefs.size;
     for (const r of all('input[name=theme]')) r.checked = r.value === prefs.theme;
     $('qari').checked = prefs.qari;
+    $('read-sharh').checked = prefs.sharh;
   }
 
   function setPref(key, value) {
@@ -188,20 +191,70 @@
       toast('تعذّر تحميل المتن');
       setState(resetState());
     };
-    const script = document.createElement('script');
-    script.src = entry.data;
-    script.onload = () => {
+    loadScript(entry.data, () => {
       loading = null;
       if (!(window.MATN_DATA && window.MATN_DATA[entry.id])) return failed();
       if (state.m === entry.id) render();
-    };
-    script.onerror = failed;
+    }, failed);
+  }
+
+  // A data file is a plain script, so it also loads from file://.
+  function loadScript(src, onload, onerror) {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = onload;
+    script.onerror = onerror;
     document.head.appendChild(script);
+  }
+
+  // The commentary is a separate, larger file, fetched the first time it is shown.
+  function ensureSharh() {
+    if (sharh || sharhLoading || !matn.sharh) return;
+    sharhLoading = true;
+    const id = matn.id;
+    loadScript(matn.sharh.data, () => {
+      sharhLoading = false;
+      if (!matn || matn.id !== id) return;
+      sharh = useSharh(window.MATN_SHARH && window.MATN_SHARH[id]);
+      if (!sharh) return toast('تعذّر تحميل الشرح');
+      delete drawn.read;
+      render();
+      if (context) renderSheetSharh();
+    }, () => {
+      sharhLoading = false;
+      toast('تعذّر تحميل الشرح');
+    });
+  }
+
+  // A commentary often explains several verses together, after the last one:
+  // group[i] = {from, to} (0-based) of the verses sharing verse i's commentary.
+  function useSharh(data) {
+    if (!data) return null;
+    const group = [];
+    let from = 0;
+    data.notes.forEach((paras, i) => {
+      if (!paras.length && i < data.notes.length - 1) return;
+      for (let k = from; k <= i; k++) group[k] = { from, to: i };
+      from = i + 1;
+    });
+    return Object.assign({}, data, { group });
+  }
+
+  const groupLabel = (g) => (g.from === g.to ? `البيت ${num(g.to + 1)}` : `الأبيات ${num(g.from + 1)}–${num(g.to + 1)}`);
+
+  function sharhHtml(index) {
+    const paras = sharh.notes[sharh.group[index].to];
+    if (!paras.length) return '<p class="sharh-none">لا شرح لهذا البيت في الكتاب.</p>';
+    return paras.map((p) => (p === '[تصوير]'
+      ? '<p class="sharh-none">[صورة أو جدول في الكتاب المطبوع]</p>'
+      : `<p>${esc(p)}</p>`)).join('');
   }
 
   function useMatn(entry, data) {
     matn = entry;
     corpus = C.buildCorpus(data);
+    sharh = useSharh(window.MATN_SHARH && window.MATN_SHARH[entry.id]);
+    $('read-sharh-switch').hidden = !entry.sharh;
     readers = R.createReaders(entry.readers);
     ngrams = null;
     readerCache.clear();
@@ -307,6 +360,7 @@
   }
 
   // Verses in poem order, with a centered bab title wherever the bab changes.
+  // items: [{v, ranges?, after?: html placed after the verse's row}]
   function pageHtml(items) {
     let html = '';
     let bab = -1;
@@ -315,7 +369,7 @@
         bab = it.v.bab;
         html += `<li class="bab-title">${esc(corpus.babs[bab].name)}</li>`;
       }
-      html += verseHtml(it.v, it);
+      html += verseHtml(it.v, it) + (it.after || '');
     }
     return html;
   }
@@ -325,10 +379,24 @@
   function renderRead() {
     // One bab at a time: the whole poem at once is too heavy for phones.
     const i = Number(state.rb);
-    if (drawn.read === i) return;
-    drawn.read = i;
+    const withSharh = prefs.sharh && !!matn.sharh;
+    if (withSharh) ensureSharh();
+    const key = [i, withSharh, !!sharh].join();
+    if (drawn.read === key) return;
+    drawn.read = key;
     const bab = corpus.babs[i];
-    $('read-verses').innerHTML = pageHtml(corpus.verses.slice(bab.start, bab.end).map((v) => ({ v })));
+    // With the commentary on, each bayt gets a collapsed «الشرح» right under it,
+    // in its own row so opening it does not open the verse sheet.
+    // As in the book: a commentary shared by several verses comes once, after the last of them.
+    const after = (v) => {
+      if (!withSharh) return '';
+      if (!sharh) return v.index === bab.end - 1 ? '<li class="sharh-row"><p class="sharh-none">جارٍ تحميل الشرح…</p></li>' : '';
+      const g = sharh.group[v.index];
+      if (g.to !== v.index) return '';
+      const label = g.from === g.to ? 'الشرح' : `شرح ${groupLabel(g)}`;
+      return `<li class="sharh-row"><details class="sharh"><summary>${label}</summary>${sharhHtml(v.index)}</details></li>`;
+    };
+    $('read-verses').innerHTML = pageHtml(corpus.verses.slice(bab.start, bab.end).map((v) => ({ v, after: after(v) })));
     for (const [id, to] of [['read-prev', i - 1], ['read-next', i + 1]]) {
       const btn = $(id);
       btn.hidden = !corpus.babs[to];
@@ -462,12 +530,22 @@
 </li>`;
     }
     $('dialog-verses').innerHTML = html;
+    renderSheetSharh();
     document.querySelector('[data-expand=before]').hidden = context.from === 0;
     document.querySelector('[data-expand=after]').hidden = context.to === corpus.verses.length;
     for (const b of all('[data-nav]')) {
       const to = context.center + Number(b.dataset.nav);
       b.disabled = to < 0 || to >= corpus.verses.length;
     }
+  }
+
+  // The commentary on the sheet's verse, under the verses.
+  function renderSheetSharh() {
+    $('sheet-sharh').hidden = !matn.sharh;
+    if (!matn.sharh) return;
+    ensureSharh();
+    $('sheet-sharh-title').textContent = `${matn.sharh.title} · ${sharh ? groupLabel(sharh.group[context.center]) : `البيت ${num(context.center + 1)}`}`;
+    $('sheet-sharh-body').innerHTML = sharh ? sharhHtml(context.center) : '<p class="sharh-none">جارٍ تحميل الشرح…</p>';
   }
 
   function renderDialog() {
@@ -751,6 +829,10 @@
   for (const r of all('input[name=size]')) r.addEventListener('change', () => setPref('size', r.value));
   for (const r of all('input[name=theme]')) r.addEventListener('change', () => setPref('theme', r.value));
   $('qari').addEventListener('change', (e) => setPref('qari', e.target.checked));
+  $('read-sharh').addEventListener('change', (e) => {
+    setPref('sharh', e.target.checked);
+    render();
+  });
 
   window.addEventListener('popstate', () => {
     state = readState();

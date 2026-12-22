@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { ROOT } from '../scripts/build-data.mjs';
 
 // The matn data file is preloaded, so opening it is synchronous here.
-const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/tayyibah.js', 'data/durrah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
+const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/shatibiyyah-wafi.js', 'data/tayyibah.js', 'data/durrah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
 
 class El {
   constructor(props) {
@@ -279,6 +279,32 @@ test('a word in another verse starts a new selection; clear empties it', () => {
   $('selection-clear').fire('click');
   assert.equal($('selection').hidden, true);
   assert.equal($('sheet-hint').hidden, false);
+});
+
+test('the verse sheet shows الوافي for the verse, or for the group it is explained with', () => {
+  const { $ } = boot('#m=shatibiyyah&v=1');
+  assert.equal($('sheet-sharh').hidden, false);
+  assert.equal($('sheet-sharh-title').textContent, 'الوافي في شرح الشاطبية · البيت ١');
+  assert.match($('sheet-sharh-body').innerHTML, /^<p>\[اللغة\]/);
+  // Verses 15–17 are explained together after 17.
+  const { $: $2 } = boot('#m=shatibiyyah&v=15');
+  assert.equal($2('sheet-sharh-title').textContent, 'الوافي في شرح الشاطبية · الأبيات ١٥–١٧');
+  // A matn without a commentary shows none.
+  const { $: $3 } = boot('#m=tayyibah&v=1');
+  assert.equal($3('sheet-sharh').hidden, true);
+});
+
+test('المتن can show the commentary under each bayt, once per explained group', () => {
+  const { $ } = boot('#m=shatibiyyah&tab=read');
+  assert.equal($('read-sharh-switch').hidden, false);
+  assert.equal(countOf($('read-verses').innerHTML, 'sharh-row'), 0);
+  $('read-sharh').fire('change', { target: { checked: true } });
+  const html = $('read-verses').innerHTML;
+  assert.equal(countOf(html, 'bayt-row'), 94);
+  const groups = countOf(html, 'sharh-row');
+  assert.ok(groups > 30 && groups < 94, `${groups} commentaries for 94 verses`);
+  assert.match(html, /<summary>شرح الأبيات ١٥–١٧<\/summary>/);
+  assert.equal(boot('#m=tayyibah&tab=read').$('read-sharh-switch').hidden, true);
 });
 
 test('settings change text size, theme and reader colors', () => {

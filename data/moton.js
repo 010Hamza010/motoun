@@ -7,6 +7,9 @@
  *     (a test checks these against the data file).
  *  3. Add the data file to ASSETS in sw.js (a test checks this too).
  *
+ * sharh (optional): {title, author, data} of a commentary, built by
+ * scripts/build-sharh.mjs; its data file must be cached in sw.js too.
+ *
  * readers: names shown in crimson (normalized: no tashkeel, ة written ه).
  * `single` words, or `pairs` of [first words, allowed second words]. */
 window.MOTON = [
@@ -21,6 +24,8 @@ window.MOTON = [
     data: 'data/shatibiyyah.js',
     verses: 1173,
     babs: 77,
+    // Commentary shown under each bayt; loaded the first time it is shown.
+    sharh: { title: 'الوافي في شرح الشاطبية', author: 'عبد الفتاح القاضي', data: 'data/shatibiyyah-wafi.js' },
     // The seven readers and their rawis. Left out on purpose: خلف (in the poem
     // mostly خُلْف, "disagreement") and علي (the same as على once ى = ي).
     readers: {

@@ -664,6 +664,41 @@ mark {
 .picker .field { flex: 1; }
 .picker input { text-align: center; font: 700 1.3rem/1.4 var(--verse-font); }
 
+/* ------------------------------------------------------------ commentary */
+
+.sharh-row { padding: 0 14px .6em; border-bottom: 1px solid var(--rule); }
+.sharh summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--crimson);
+  font: 600 .85rem/1.6 var(--ui-font);
+  cursor: pointer;
+  list-style: none;
+}
+.sharh summary::-webkit-details-marker { display: none; }
+.sharh summary::before { content: "▸"; transition: transform .15s; }
+.sharh[open] summary::before { transform: rotate(-90deg); } /* RTL: points down when open */
+.sharh p,
+.sharh-text p {
+  margin: .5em 0 0;
+  color: var(--ink);
+  font: 400 calc(var(--verse-size) * .72)/2 var(--verse-font);
+  text-align: justify;
+}
+.sharh-none { color: var(--ink-2) !important; }
+.sheet-sharh {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+}
+.sheet-sharh h3 { margin: 0; color: var(--crimson); font: 700 .9rem/1.6 var(--ui-font); }
+
 /* --------------------------------------------------- word occurrences */
 
 .group { margin-bottom: 14px; }

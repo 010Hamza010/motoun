@@ -37,5 +37,8 @@ test('every ready matn has its data file cached for offline use', () => {
   vm.runInNewContext(read('data/moton.js'), ctx);
   const ready = ctx.MOTON.filter((m) => m.status === 'ready');
   assert.ok(ready.length >= 1);
-  for (const m of ready) assert.ok(swAssets().includes(m.data), `${m.data} missing from sw.js ASSETS`);
+  for (const m of ready) {
+    assert.ok(swAssets().includes(m.data), `${m.data} missing from sw.js ASSETS`);
+    if (m.sharh) assert.ok(swAssets().includes(m.sharh.data), `${m.sharh.data} missing from sw.js ASSETS`);
+  }
 });

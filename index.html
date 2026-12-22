@@ -75,6 +75,9 @@
           <select id="read-bab" aria-label="انتقل إلى باب"></select>
         </label>
       </div>
+      <div class="filters" id="read-sharh-switch" hidden>
+        <label class="switch"><input type="checkbox" id="read-sharh"><span class="track" aria-hidden="true"></span><span>الشرح تحت كل بيت</span></label>
+      </div>
       <div class="page"><ol class="abyat" id="read-verses"></ol></div>
       <div class="pager">
         <button type="button" class="btn" id="read-prev"><svg class="icon"><use href="#i-prev"/></svg><span><small>الباب السابق</small><span class="pager-name"></span></span></button>
@@ -195,6 +198,10 @@
         <div class="frame-inner"><ol class="abyat" id="dialog-verses"></ol></div>
       </div>
       <button type="button" class="expand" data-expand="after">أبيات تالية</button>
+      <section class="sheet-sharh" id="sheet-sharh" hidden>
+        <h3 id="sheet-sharh-title"></h3>
+        <div class="sharh-text" id="sheet-sharh-body"></div>
+      </section>
       <footer class="sheet-foot">
         <div class="selection" id="selection" hidden>
           <div class="selection-head">
