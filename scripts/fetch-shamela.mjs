@@ -27,14 +27,29 @@ export function pageParagraphs(page) {
     .filter(Boolean);
 }
 
+// Network errors and server errors are retried with a growing pause, so one
+// dropped connection does not lose a long download.
+async function fetchPage(url, tries = 6) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': 'moton-search (+https://shamela.ws/robots.txt)' } });
+      if (res.ok || res.status === 404) return res;
+      if (res.status < 500 && res.status !== 429) throw Object.assign(new Error(`${url}: HTTP ${res.status}`), { fatal: true });
+      if (attempt >= tries) throw new Error(`${url}: HTTP ${res.status}`);
+    } catch (err) {
+      if (err.fatal || attempt >= tries) throw err;
+    }
+    await new Promise((r) => setTimeout(r, 2000 * 2 ** attempt));
+  }
+}
+
 async function main() {
   const [book, out] = process.argv.slice(2);
   if (!book || !out) throw new Error('usage: fetch-shamela.mjs <book id> <output file>');
   const lines = [];
   for (let page = 1; ; page++) {
-    const res = await fetch(`https://shamela.ws/book/${book}/${page}`, { headers: { 'User-Agent': 'moton-search (+https://shamela.ws/robots.txt)' } });
+    const res = await fetchPage(`https://shamela.ws/book/${book}/${page}`);
     if (res.status === 404) break; // past the last page
-    if (!res.ok) throw new Error(`page ${page}: HTTP ${res.status}`);
     lines.push(...pageParagraphs(await res.text()));
     process.stdout.write(`\rpage ${page}`);
     await new Promise((r) => setTimeout(r, 1000));
