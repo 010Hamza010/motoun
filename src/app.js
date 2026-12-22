@@ -12,7 +12,7 @@
   const TABS = ['read', 'search', 'words', 'similar'];
   const SORTS = ['after', 'before', 'order'];
   const PAGE = { search: 50, similar: 20 };
-  const DEFAULTS = { tab: 'search', q: '', mode: 'word', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', v: '' };
+  const DEFAULTS = { tab: 'search', rb: '0', q: '', mode: 'word', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', v: '' };
   const PLACEHOLDERS = { word: 'اكتب كلمة', part: 'اكتب جزءًا من كلمة', phrase: 'اكتب عبارة', two: 'اكتب كلمتين' };
   const ERRORS = {
     oneWord: 'اكتب كلمة واحدة، أو اختر «عبارة» أو «كلمتان في بيت».',
@@ -102,6 +102,7 @@
     if (!SORTS.includes(s.sort)) s.sort = DEFAULTS.sort;
     if (!['2', '3', '4', '5'].includes(s.ctx)) s.ctx = DEFAULTS.ctx;
     if (!(Number(s.bab) >= -1 && Number(s.bab) < corpus.babs.length)) s.bab = DEFAULTS.bab;
+    if (!(Number(s.rb) >= 0 && Number(s.rb) < corpus.babs.length)) s.rb = DEFAULTS.rb;
     return s;
   }
 
@@ -133,6 +134,7 @@
     set($('w'), state.w);
     set($('sv'), state.sv);
     set($('bab'), state.bab);
+    set($('read-bab'), state.rb);
     set($('ctx'), state.ctx);
     $('q').placeholder = PLACEHOLDERS[state.mode];
     for (const r of all('input[name=mode]')) r.checked = r.value === state.mode;
@@ -172,13 +174,13 @@
   }
 
   // Verses in poem order, with a centered bab title wherever the bab changes.
-  function pageHtml(items, babIds) {
+  function pageHtml(items) {
     let html = '';
     let bab = -1;
     for (const it of items) {
       if (it.v.bab !== bab) {
         bab = it.v.bab;
-        html += `<li class="bab-title"${babIds ? ` id="bab-${bab}"` : ''}>${esc(corpus.babs[bab].name)}</li>`;
+        html += `<li class="bab-title">${esc(corpus.babs[bab].name)}</li>`;
       }
       html += verseHtml(it.v, it);
     }
@@ -188,9 +190,17 @@
   // -------------------------------------------------------------- the poem
 
   function renderRead() {
-    if (drawn.read) return; // the whole poem never changes; draw it once
-    drawn.read = true;
-    $('read-verses').innerHTML = pageHtml(corpus.verses.map((v) => ({ v })), true);
+    // One bab at a time: the whole poem at once is too heavy for phones.
+    const i = Number(state.rb);
+    if (drawn.read === i) return;
+    drawn.read = i;
+    const bab = corpus.babs[i];
+    $('read-verses').innerHTML = pageHtml(corpus.verses.slice(bab.start, bab.end).map((v) => ({ v })));
+    for (const [id, to] of [['read-prev', i - 1], ['read-next', i + 1]]) {
+      const btn = $(id);
+      btn.hidden = !corpus.babs[to];
+      if (corpus.babs[to]) btn.querySelector('.pager-name').textContent = corpus.babs[to].name;
+    }
   }
 
   // ------------------------------------------------------------------ search
@@ -439,10 +449,13 @@
     });
   }
 
-  $('read-bab').addEventListener('change', (e) => {
-    const title = $('bab-' + e.target.value);
-    if (title) title.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  });
+  function showBab(i) {
+    setState({ rb: String(i) });
+    window.scrollTo(0, 0);
+  }
+  $('read-bab').addEventListener('change', (e) => showBab(Number(e.target.value)));
+  $('read-prev').addEventListener('click', () => showBab(Number(state.rb) - 1));
+  $('read-next').addEventListener('click', () => showBab(Number(state.rb) + 1));
 
   $('w').addEventListener('input', (e) => setState({ w: e.target.value }));
   for (const r of all('input[name=sort]')) r.addEventListener('change', () => setState({ sort: r.value }));

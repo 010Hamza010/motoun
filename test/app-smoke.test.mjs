@@ -126,11 +126,19 @@ test('long result lists are paged', () => {
   assert.equal(countOf($('search-results').innerHTML, 'bayt-row'), 100);
 });
 
-test('the poem tab shows every verse under its 77 bab titles', () => {
+test('the poem tab shows one bab at a time, never the whole poem', () => {
   const { $ } = boot('#tab=read');
-  const html = $('read-verses').innerHTML;
-  assert.equal(countOf(html, 'bayt-row'), 1173);
-  assert.equal(html.split('class="bab-title" id="bab-').length - 1, 77);
+  assert.equal(countOf($('read-verses').innerHTML, 'bayt-row'), 94); // مقدمة الناظم
+  assert.equal(countOf($('read-verses').innerHTML, 'bab-title'), 1);
+  assert.equal($('read-prev').hidden, true);
+  $('read-next').fire('click');
+  assert.match($('read-verses').innerHTML, /<li class="bab-title">باب الاستعاذة<\/li>/);
+  assert.equal($('read-prev').hidden, false);
+  $('read-bab').fire('change', { target: { value: '76' } });
+  assert.equal($('read-next').hidden, true);
+  // The largest bab (فرش البقرة) is the most ever drawn at once.
+  const { $: $2 } = boot('#tab=read&rb=29');
+  assert.equal(countOf($2('read-verses').innerHTML, 'bayt-row'), 101);
 });
 
 test('word occurrences tab groups rows by the following word', () => {

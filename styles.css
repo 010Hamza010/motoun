@@ -457,8 +457,6 @@ select optgroup { background-color: var(--sheet); color: var(--ink); }
   font-size: var(--verse-size);
 }
 .bayt-row:last-child { border-bottom: 0; }
-/* The whole poem is one long list: let the browser skip off-screen verses. */
-#read-verses .bayt-row { content-visibility: auto; contain-intrinsic-size: auto 5.5em; }
 .bayt-row[data-v] { cursor: pointer; transition: background .15s; }
 .bayt-row[data-v]:hover { background: color-mix(in srgb, var(--crimson-soft) 45%, transparent); }
 .bayt-row.current { background: var(--crimson-soft); border-radius: 8px; }
@@ -492,7 +490,6 @@ select optgroup { background-color: var(--sheet); color: var(--ink); }
   color: var(--ink);
   font: 700 calc(var(--verse-size) * 1.08)/1.6 var(--verse-font);
   text-align: center;
-  scroll-margin-top: 120px;
 }
 .bab-title::before,
 .bab-title::after {
@@ -526,6 +523,13 @@ mark {
   color: var(--crimson);
   font-weight: 600;
 }
+
+.pager { display: flex; gap: 10px; margin-top: 12px; }
+.pager .btn { flex: 1; min-width: 0; justify-content: space-between; text-align: start; }
+.pager #read-next { text-align: end; margin-inline-start: auto; }
+.pager .btn > span { display: grid; min-width: 0; }
+.pager small { color: var(--ink-2); font-weight: 400; font-size: .75rem; }
+.pager-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--verse-font); font-size: 1.05rem; }
 
 .picker { display: flex; align-items: center; gap: 8px; }
 .picker .field { flex: 1; }
