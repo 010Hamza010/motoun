@@ -12,6 +12,7 @@ const ASSETS = [
   'fonts/amiri-arabic-700.woff2',
   'data/moton.js',
   'data/shatibiyyah.js',
+  'data/tayyibah.js',
   'src/normalize.js',
   'src/corpus.js',
   'src/search.js',

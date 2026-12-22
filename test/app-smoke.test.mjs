@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { ROOT } from '../scripts/build-data.mjs';
 
 // The matn data file is preloaded, so opening it is synchronous here.
-const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
+const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/tayyibah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
 
 class El {
   constructor(props) {
@@ -81,10 +81,11 @@ test('the landing page lists the moton; only ready ones open', () => {
   assert.equal($('to-home').hidden, true);
   assert.equal(root.attrs['data-view'], 'landing');
   const html = $('moton').innerHTML;
-  assert.equal(countOf(html, 'matn-card ready'), 1);
-  assert.equal(countOf(html, 'matn-card soon'), 2);
+  assert.equal(countOf(html, 'matn-card ready'), 2);
+  assert.equal(countOf(html, 'matn-card soon'), 1);
   assert.match(html, /حرز الأماني ووجه التهاني[\s\S]*١١٧٣ بيتًا[\s\S]*٧٧ بابًا/);
   assert.match(html, /الدرة المضية[\s\S]*قريبًا/);
+  assert.match(html, /طيبة النشر[\s\S]*١٠١٥ بيتًا[\s\S]*٦٤ بابًا/);
   // Default preferences apply without storage (localStorage is absent here).
   assert.equal(root.attrs['data-size'], 'm');
   assert.equal(root.attrs['data-qari'], 'on');
@@ -107,6 +108,17 @@ test('opening a matn from its card, and going back home', () => {
   const { $: $2, location: l2 } = boot('#m=durrah');
   assert.equal($2('landing').hidden, false);
   assert.equal(l2.hash, '');
+});
+
+test('the Tayyibah opens with its own babs, readers and search', () => {
+  const { $ } = boot('#m=tayyibah&q=' + encodeURIComponent('الكهف'));
+  assert.equal($('brand-title').textContent, 'طيبة النشر');
+  assert.equal($('matn-subject').textContent, 'في القراءات العشر');
+  assert.equal($('bab').innerHTML.split('<option').length - 1, 65); // كل الأبواب + 64
+  assert.match($('search-summary').textContent, /في/);
+  assert.match($('search-results').innerHTML, /<mark>/);
+  const { $: $2 } = boot('#m=tayyibah&tab=read');
+  assert.match($2('read-verses').innerHTML, /<span class="qari">قَالُونُ<\/span>/);
 });
 
 test('empty search shows the matn title page and its bab filter', () => {

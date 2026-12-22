@@ -47,11 +47,29 @@ window.MOTON = [
   },
   {
     id: 'tayyibah',
-    status: 'soon',
+    status: 'ready',
     known: 'الطيبة',
     title: 'طيبة النشر',
     subject: 'في القراءات العشر',
     author: 'الإمام محمد بن محمد ابن الجزري',
     died: 833,
+    data: 'data/tayyibah.js',
+    verses: 1015,
+    babs: 64,
+    // The ten readers and their rawis. Left out on purpose: خلف (mostly خُلْف,
+    // "disagreement"), روح (would also color الرُّوح in the farsh), and يعقوب
+    // and إسحاق (also Quranic words discussed in the farsh).
+    readers: {
+      single: ['نافع', 'قالون', 'ورش', 'الازرق', 'الاصبهاني', 'البزي', 'قنبل', 'الدوري', 'السوسي', 'هشام', 'شعبه', 'حفص', 'حمزه', 'خلاد', 'الكسائي', 'عاصم', 'رويس', 'ادريس'],
+      pairs: [
+        [['ابن'], ['عامر', 'كثير', 'ذكوان', 'وردان', 'جماز']],
+        [['ابو', 'ابي', 'ابا'], ['عمرو', 'جعفر', 'الحارث']],
+      ],
+    },
+    examples: {
+      search: [['الخلف', 'word'], ['وفي الكهف', 'phrase'], ['اضمم اشدد', 'two'], ['همز', 'part']],
+      words: ['خلف', 'شفا', 'اضمم'],
+      similar: [613, 730, 203],
+    },
   },
 ];
