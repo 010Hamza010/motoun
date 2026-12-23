@@ -211,6 +211,44 @@ test('similar verses tab lists shared wording', () => {
   assert.equal($2('similar-empty').hidden, false);
 });
 
+test('similar verses can be compared with another matn, or listed as pairs between two', () => {
+  // A verse of the Shatibiyya against the Durrah.
+  const { $ } = boot('#m=shatibiyyah&tab=similar&sv=160&cmp=durrah');
+  assert.match($('cmp').innerHTML, /<option value="durrah">مع الدرة<\/option>/);
+  assert.doesNotMatch($('cmp').innerHTML, /value="shatibiyyah"/);
+  assert.match($('similar-summary').textContent, /^أبيات من الدرة تشترك معه/);
+  assert.match($('similar-source').innerHTML, /الشاطبية · /);
+  assert.match($('similar-results').innerHTML, /data-om="durrah" data-ov="17"/);
+  assert.doesNotMatch($('similar-results').innerHTML, /data-v=/);
+
+  // No verse: the closest pairs, the open matn's verse over the other's.
+  const { $: $2 } = boot('#m=shatibiyyah&tab=similar&cmp=durrah');
+  assert.equal($2('similar-empty').hidden, true);
+  assert.match($2('similar-summary').textContent, /^أبيات متشابهة بين الشاطبية والدرة: ١٥٣ زوجًا/);
+  const html = $2('similar-results').innerHTML;
+  assert.equal(countOf(html, 'bayt-row pair-a'), 20);
+  assert.equal(countOf(html, 'bayt-row pair-b'), 20);
+  assert.match(html, /^<li class="bayt-row pair-a" data-v="159"[^]*?<li class="bayt-row pair-b" data-om="durrah" data-ov="17"/);
+  assert.equal($2('similar-more').hidden, false);
+
+  // Tapping the Durrah verse opens it in the Durrah, compared back.
+  const far = { dataset: { om: 'durrah', ov: '17' } };
+  boot.main.fire('click', { target: { closest: (sel) => (sel === '[data-om]' ? far : null) } });
+  assert.equal($2('brand-title').textContent, 'الدرة المضية');
+  assert.match($2('similar-summary').textContent, /^أبيات من الشاطبية تشترك معه/);
+  assert.equal($2('verse-dialog').open, true);
+  assert.equal($2('dialog-title').textContent, 'البيت ١٨');
+
+  // Comparing a matn with itself, or with an unknown one, falls back to the same matn.
+  for (const cmp of ['shatibiyyah', 'nothing']) {
+    const { $: $3, location } = boot(`#m=shatibiyyah&tab=similar&sv=581&cmp=${cmp}`);
+    assert.match($3('similar-summary').textContent, /^أبيات تشترك معه/);
+    assert.match($3('similar-results').innerHTML, /data-v=/);
+    assert.equal($3('cmp').value, '');
+    void location;
+  }
+});
+
 test('verse sheet opens from the URL with tappable words and moves between verses', () => {
   const { $, lists } = boot('#v=1');
   assert.equal($('verse-dialog').open, true);

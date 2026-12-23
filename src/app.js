@@ -16,11 +16,14 @@
   let loading = null; // id of a matn whose data file is being fetched
   let sharh = null; // the open matn's commentary {title, author, notes: [[paragraphs] per verse], group}
   let sharhLoading = false;
+  const others = new Map(); // other moton opened for comparison: id -> {entry, corpus, readers, cache, index}
+  const otherLoading = new Set();
+  const crossCache = new Map(); // 'a|b' -> crossPairs(a, b)
 
   const TABS = ['read', 'search', 'words', 'similar'];
   const SORTS = ['after', 'before', 'order'];
   const PAGE = { search: 50, similar: 20 };
-  const DEFAULTS = { m: '', tab: 'search', rb: '0', q: '', mode: 'word', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', v: '' };
+  const DEFAULTS = { m: '', tab: 'search', rb: '0', q: '', mode: 'word', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', cmp: '', v: '' };
   const PLACEHOLDERS = { word: 'اكتب كلمة', part: 'اكتب جزءًا من كلمة', phrase: 'اكتب عبارة', two: 'اكتب كلمتين' };
   const ERRORS = {
     oneWord: 'اكتب كلمة واحدة، أو اختر «عبارة» أو «كلمتان في بيت».',
@@ -50,6 +53,7 @@
     place: ['موضع واحد', 'موضعان', 'مواضع', 'موضعًا', 'موضع'],
     verse: ['بيت واحد', 'بيتان', 'أبيات', 'بيتًا', 'بيت'],
     bab: ['باب واحد', 'بابان', 'أبواب', 'بابًا', 'باب'],
+    pair: ['زوج واحد', 'زوجان', 'أزواج', 'زوجًا', 'زوج'],
   };
   function count(n, kind) {
     const [one, two, few, many, hundred] = FORMS[kind];
@@ -135,6 +139,7 @@
       return renderLanding();
     }
     if (!matn || matn.id !== entry.id) return loadMatn(entry);
+    if (state.cmp && !compareEntry()) state.cmp = DEFAULTS.cmp; // unknown, not ready, or the open matn itself
     showView('matn');
     for (const t of TABS) {
       $('tab-' + t).setAttribute('aria-selected', String(state.tab === t));
@@ -156,6 +161,7 @@
     set($('bab'), state.bab);
     set($('read-bab'), state.rb);
     set($('ctx'), state.ctx);
+    set($('cmp'), state.cmp);
     $('q').placeholder = PLACEHOLDERS[state.mode];
     for (const r of all('input[name=mode]')) r.checked = r.value === state.mode;
     for (const r of all('input[name=sort]')) r.checked = r.value === state.sort;
@@ -186,16 +192,48 @@
     }
     if (loading === entry.id) return;
     loading = entry.id;
-    const failed = () => {
+    fetchData(entry, () => {
+      loading = null;
+      if (state.m === entry.id) render();
+    }, () => {
       loading = null;
       toast('تعذّر تحميل المتن');
       setState(resetState());
-    };
-    loadScript(entry.data, () => {
-      loading = null;
-      if (!(window.MATN_DATA && window.MATN_DATA[entry.id])) return failed();
-      if (state.m === entry.id) render();
-    }, failed);
+    });
+  }
+
+  function fetchData(entry, ok, fail) {
+    loadScript(entry.data, () => (window.MATN_DATA && window.MATN_DATA[entry.id] ? ok() : fail()), fail);
+  }
+
+  // The matn chosen in «قارن مع», if it is a ready matn other than the open one.
+  function compareEntry() {
+    return state.cmp !== matn.id && MOTON.find((x) => x.id === state.cmp && x.status === 'ready');
+  }
+
+  // Another matn's verses, for comparing with the open one; null while loading.
+  function otherText(entry) {
+    if (others.has(entry.id)) return others.get(entry.id);
+    const data = window.MATN_DATA && window.MATN_DATA[entry.id];
+    if (data) {
+      const corpus = C.buildCorpus(data);
+      const t = { entry, corpus, readers: R.createReaders(entry.readers), cache: new Map(), index: M.buildIndex(corpus) };
+      others.set(entry.id, t);
+      return t;
+    }
+    if (!otherLoading.has(entry.id)) {
+      otherLoading.add(entry.id);
+      fetchData(entry, () => {
+        otherLoading.delete(entry.id);
+        delete drawn.similar;
+        render();
+      }, () => {
+        otherLoading.delete(entry.id);
+        toast('تعذّر تحميل المتن');
+        setState({ cmp: DEFAULTS.cmp });
+      });
+    }
+    return null;
   }
 
   // A data file is a plain script, so it also loads from file://.
@@ -288,6 +326,9 @@
       `<button type="button" class="chip" data-q="${esc(q)}" data-mode="${mode}">${esc(searchLabel(q, mode))}</button>`));
     $('words-examples').innerHTML = chips('جرّب:', (ex.words || []).map((w) =>
       `<button type="button" class="chip" data-w="${esc(w)}">${esc(w)}</button>`));
+    $('cmp').innerHTML = '<option value="">في المتن نفسه</option>' + MOTON
+      .filter((x) => x.status === 'ready' && x.id !== entry.id)
+      .map((x) => `<option value="${x.id}">مع ${esc(x.known)}</option>`).join('');
     $('similar-examples').innerHTML = chips('أمثلة:', (ex.similar || []).map((n) =>
       `<button type="button" class="chip" data-sv="${n}">${num(n)}</button>`));
   }
@@ -334,15 +375,17 @@
 
   // ------------------------------------------------------------------ verses
 
-  function readerRanges(v) {
-    if (!readerCache.has(v.index)) readerCache.set(v.index, readers.readerRanges(v));
-    return readerCache.get(v.index);
+  // other: a text from otherText() when v is a verse of another matn.
+  function readerRanges(v, other) {
+    const cache = other ? other.cache : readerCache;
+    if (!cache.has(v.index)) cache.set(v.index, (other ? other.readers : readers).readerRanges(v));
+    return cache.get(v.index);
   }
 
-  function halfHtml(v, half, ranges) {
+  function halfHtml(v, half, ranges, other) {
     const layers = [
       { cls: 'hl', ranges: ranges.filter((r) => r.half === half) },
-      { cls: 'qari', ranges: readerRanges(v).filter((r) => r.half === half) },
+      { cls: 'qari', ranges: readerRanges(v, other).filter((r) => r.half === half) },
     ];
     return S.segments(v.halves[half], layers).map((seg) => {
       const text = esc(seg.text);
@@ -351,16 +394,27 @@
     }).join('');
   }
 
-  // opts: {ranges, meta: show the bab under the verse, extra: html after it}
+  // opts: {ranges, meta: show the bab under the verse (after the matn's name
+  // with `named`), extra: html after it, other: v is a verse of this other
+  // text, cls: extra row class}
   function verseHtml(v, opts) {
     opts = opts || {};
     const ranges = opts.ranges || [];
-    const meta = opts.meta ? `<span class="vmeta">${esc(corpus.babs[v.bab].name)}</span>` : '';
-    return `<li class="bayt-row" data-v="${v.index}" tabindex="0">
+    const o = opts.other;
+    const bab = (o ? o.corpus : corpus).babs[v.bab].name;
+    const named = opts.named || o ? `${(o ? o.entry : matn).known} · ` : '';
+    const meta = opts.meta ? `<span class="vmeta">${esc(named + bab)}</span>` : '';
+    const at = o ? `data-om="${o.entry.id}" data-ov="${v.index}"` : `data-v="${v.index}"`;
+    return `<li class="bayt-row${opts.cls ? ' ' + opts.cls : ''}" ${at} tabindex="0">
   <span class="vnum">${num(v.number)}</span>
-  <div class="bayt"><span class="sadr">${halfHtml(v, 0, ranges)}</span><span class="ajuz">${halfHtml(v, 1, ranges)}</span></div>${meta}${opts.extra || ''}
+  <div class="bayt"><span class="sadr">${halfHtml(v, 0, ranges, o)}</span><span class="ajuz">${halfHtml(v, 1, ranges, o)}</span></div>${meta}${opts.extra || ''}
 </li>`;
   }
+
+  const sharedHtml = (src, runs) => {
+    const shared = [...new Set(runs.map((r) => src.words.slice(r.i, r.i + r.len).map((w) => C.wordText(src, w)).join(' ')))];
+    return `<span class="vmeta shared">المشترك: ${shared.map((t) => `«${esc(t)}»`).join('، ')}</span>`;
+  };
 
   // Verses in poem order, with a centered bab title wherever the bab changes.
   // items: [{v, ranges?, after?: html placed after the verse's row}]
@@ -468,35 +522,69 @@
 
   // --------------------------------------------------------- similar verses
 
+  // Similar verses in the open matn, or with «قارن مع» in another one; with
+  // another matn and no verse picked, the closest pairs between the two.
   function renderSimilar() {
     const n = verseNumber(state.sv);
-    const key = [n, shown.similar].join('\u0000');
+    const cmp = compareEntry();
+    const other = cmp ? otherText(cmp) : null;
+    const key = [n, state.cmp, !!other, shown.similar].join('\u0000');
     if (drawn.similar === key) return;
     drawn.similar = key;
     $('similar-more').hidden = true;
-    $('similar-empty').hidden = !!n;
-    $('similar-summary').hidden = !n;
-    if (!n) {
-      $('similar-source').innerHTML = '';
-      $('similar-results').innerHTML = '';
+    $('similar-empty').hidden = !!n || !!cmp;
+    $('similar-summary').hidden = !n && !cmp;
+    $('similar-source').innerHTML = '';
+    $('similar-results').innerHTML = '';
+    if (cmp && !other) {
+      $('similar-summary').textContent = `جارٍ تحميل ${cmp.known}…`;
       return;
     }
-    ngrams = ngrams || M.buildIndex(corpus);
+    if (!n) return cmp ? renderPairs(other) : undefined;
+
+    const target = other ? other.corpus : corpus;
+    const index = other ? other.index : (ngrams = ngrams || M.buildIndex(corpus));
     const src = corpus.verses[n - 1];
-    const sims = M.similarVerses(corpus, ngrams, src.index);
+    const sims = M.similarVerses(corpus, index, src.index, target);
     const srcRanges = sims.flatMap((s) => s.runs.flatMap((r) => S.spanRanges(src, r.i, r.i + r.len)));
-    $('similar-source').innerHTML = verseHtml(src, { ranges: srcRanges, meta: true });
+    $('similar-source').innerHTML = verseHtml(src, { ranges: srcRanges, meta: true, named: !!other });
+    const where = other ? `من ${cmp.known} ` : '';
     $('similar-summary').textContent = sims.length
-      ? `أبيات تشترك معه في كلمتين متتاليتين أو أكثر: ${count(sims.length, 'verse')}، الأقرب أولًا.`
-      : 'لا يشترك هذا البيت مع غيره في كلمتين متتاليتين.';
+      ? `أبيات ${where}تشترك معه في كلمتين متتاليتين أو أكثر: ${count(sims.length, 'verse')}، الأقرب أولًا.`
+      : `لا يشترك هذا البيت مع ${other ? `أبيات ${cmp.known}` : 'غيره'} في كلمتين متتاليتين.`;
     $('similar-results').innerHTML = sims.slice(0, shown.similar).map((s) => {
-      const v = corpus.verses[s.verse];
+      const v = target.verses[s.verse];
       const ranges = s.runs.flatMap((r) => S.spanRanges(v, r.j, r.j + r.len));
-      const shared = [...new Set(s.runs.map((r) => src.words.slice(r.i, r.i + r.len).map((w) => C.wordText(src, w)).join(' ')))];
-      const extra = `<span class="vmeta shared">المشترك: ${shared.map((t) => `«${esc(t)}»`).join('، ')}</span>`;
-      return verseHtml(v, { ranges, meta: true, extra });
+      return verseHtml(v, { ranges, meta: true, other, extra: sharedHtml(src, s.runs) });
     }).join('');
     $('similar-more').hidden = sims.length <= shown.similar;
+  }
+
+  // The closest verse pairs between the open matn and another, each pair as
+  // the open matn's verse over the other's.
+  function renderPairs(other) {
+    const k = matn.id + '|' + other.entry.id;
+    if (!crossCache.has(k)) crossCache.set(k, M.crossPairs(corpus, other.corpus, other.index));
+    const pairs = crossCache.get(k);
+    $('similar-summary').textContent = pairs.length
+      ? `أبيات متشابهة بين ${matn.known} و${other.entry.known}: ${count(pairs.length, 'pair')}، الأقرب أولًا. اختر رقم بيت لمقارنته وحده.`
+      : `لا تشترك أبيات ${matn.known} و${other.entry.known} في كلمتين متتاليتين.`;
+    $('similar-results').innerHTML = pairs.slice(0, shown.similar).map((p) => {
+      const a = corpus.verses[p.a];
+      const b = other.corpus.verses[p.b];
+      return verseHtml(a, { ranges: p.runs.flatMap((r) => S.spanRanges(a, r.i, r.i + r.len)), meta: true, named: true, cls: 'pair-a' })
+        + verseHtml(b, { ranges: p.runs.flatMap((r) => S.spanRanges(b, r.j, r.j + r.len)), meta: true, other, cls: 'pair-b', extra: sharedHtml(a, p.runs) });
+    }).join('');
+    $('similar-more').hidden = pairs.length <= shown.similar;
+  }
+
+  // A verse of the compared matn opens in its own matn, compared back with
+  // this one, with its verse sheet on top.
+  function openOther(id, index) {
+    const n = String(index + 1);
+    dialogPushed = false; // closing the sheet stays in that matn
+    setState(Object.assign(resetState(), { m: id, tab: 'similar', sv: n, cmp: matn.id, v: n }), true);
+    window.scrollTo(0, 0);
   }
 
   // ------------------------------------------------------------- verse sheet
@@ -756,6 +844,10 @@
       setState({ sv: String(Math.min(corpus.verses.length, Math.max(1, n))) });
     });
   }
+  $('cmp').addEventListener('change', (e) => {
+    shown.similar = PAGE.similar;
+    setState({ cmp: e.target.value });
+  });
   $('similar-more').addEventListener('click', () => {
     shown.similar += PAGE.similar;
     render();
@@ -775,14 +867,18 @@
   document.querySelector('main').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-q], [data-w], [data-sv]');
     if (chip) return runChip(chip.dataset);
+    const far = e.target.closest('[data-om]');
+    if (far) return openOther(far.dataset.om, Number(far.dataset.ov));
     const item = e.target.closest('[data-v]');
     if (item) openVerse(Number(item.dataset.v));
   });
   document.querySelector('main').addEventListener('keydown', (e) => {
+    const far = e.target.closest('[data-om]');
     const item = e.target.closest('[data-v]');
-    if (item && (e.key === 'Enter' || e.key === ' ')) {
+    if ((far || item) && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      openVerse(Number(item.dataset.v));
+      if (far) openOther(far.dataset.om, Number(far.dataset.ov));
+      else openVerse(Number(item.dataset.v));
     }
   });
 

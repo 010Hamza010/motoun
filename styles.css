@@ -609,6 +609,11 @@ select optgroup { background-color: var(--sheet); color: var(--ink); }
   font: .58em/1.6 var(--ui-font);
 }
 .vmeta.shared { color: var(--crimson); }
+/* Pairs between two moton: the second verse closes its pair. */
+.bayt-row.pair-a { border-bottom-style: dashed; }
+.bayt-row.pair-b { border-bottom: 3px double var(--rule); }
+.bayt-row[data-om] { cursor: pointer; transition: background .15s; }
+.bayt-row[data-om]:hover { background: color-mix(in srgb, var(--crimson-soft) 45%, transparent); }
 
 .bab-title {
   display: flex;

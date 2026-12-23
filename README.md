@@ -16,6 +16,7 @@ Tabs:
 - **بحث**: exact word, part of word, phrase, or two words in one verse. Text is always shown with tashkeel; search ignores tashkeel/tatweel and treats أ إ آ ٱ = ا, ءا = ا (القرءان = القرآن), ى = ي, ة = ه. Optional prefixes و ف ب ل ك ال (also لل as in للناس، لله). Bab filter; tap a verse to see the verses around it.
 - **مواضع الكلمة**: every occurrence with the words before and after, sorted and grouped by the neighbouring words so similar wording sits together.
 - **أبيات متشابهة**: verses sharing two or more consecutive words with a given verse, rarest shared wording first.
+  «قارن مع» compares across moton instead: a verse against another matn, or, with no verse picked, every verse pair the two share wording in (e.g. 153 pairs between الشاطبية and الدرة). Tapping the other matn's verse opens it there, compared back.
 
 Commentaries: الشاطبية has الوافي في شرح الشاطبية (عبد الفتاح القاضي, [Shamela book 38075](https://shamela.ws/book/38075)) and الطيبة has شرح طيبة النشر لابن الناظم ([book 29596](https://shamela.ws/book/29596)); `npm run fetch:wafi` / `fetch:nazim`, then `npm run build:sharh`. A commentary appears under the verse in the verse sheet, and under each bayt in المتن with the «الشرح تحت كل بيت» switch. Verses the book explains together share one commentary, shown after the last of them. It loads the first time it is shown; reports in `data/<matn>-<sharh>-report.md`.
 

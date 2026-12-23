@@ -73,16 +73,19 @@
     return { grams, idf };
   }
 
-  // Verses sharing two or more consecutive words with verse `index`.
-  // Returns [{verse, runs: [{i, j, len}], maxLen, score}], best first, where a
-  // run is words [i, i+len) of the given verse = words [j, j+len) of `verse`.
-  function similarVerses(corpus, index, verseIndex) {
+  // Verses of `target` (default: the same corpus) sharing two or more
+  // consecutive words with verse `verseIndex` of `corpus`; `index` is
+  // buildIndex(target). Returns [{verse, runs: [{i, j, len}], maxLen, score}],
+  // best first, where a run is words [i, i+len) of the given verse = words
+  // [j, j+len) of `verse` in the target.
+  function similarVerses(corpus, index, verseIndex, target) {
+    target = target || corpus;
     const A = corpus.verses[verseIndex].words;
     const found = new Map();
     for (let i = 0; i + 1 < A.length; i++) {
       for (const [u, j] of index.grams.get(A[i].n + ' ' + A[i + 1].n) || []) {
-        if (u === verseIndex) continue;
-        const B = corpus.verses[u].words;
+        if (target === corpus && u === verseIndex) continue;
+        const B = target.verses[u].words;
         if (i > 0 && j > 0 && A[i - 1].n === B[j - 1].n) continue; // inside a longer run
         let len = 2;
         while (i + len < A.length && j + len < B.length && A[i + len].n === B[j + len].n) len++;
@@ -98,5 +101,18 @@
     return Array.from(found.values()).sort((a, b) => b.score - a.score || b.maxLen - a.maxLen || a.verse - b.verse);
   }
 
-  return { concordance, buildIndex, similarVerses };
+  // The most similar verse pairs between two moton: every verse of `a` with
+  // each verse of `b` it shares consecutive words with (`index` is
+  // buildIndex(b)). Returns [{a, b, runs, maxLen, score}], best first.
+  function crossPairs(a, b, index) {
+    const pairs = [];
+    for (const v of a.verses) {
+      for (const s of similarVerses(a, index, v.index, b)) {
+        pairs.push({ a: v.index, b: s.verse, runs: s.runs, maxLen: s.maxLen, score: s.score });
+      }
+    }
+    return pairs.sort((x, y) => y.score - x.score || y.maxLen - x.maxLen || x.a - y.a || x.b - y.b);
+  }
+
+  return { concordance, buildIndex, similarVerses, crossPairs };
 });

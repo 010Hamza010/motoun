@@ -63,7 +63,7 @@
       <ul class="features">
         <li><svg class="icon"><use href="#i-search"/></svg><b>بحث بلا تشكيل</b><span>النص مشكول في العرض، والبحث يتجاوز التشكيل والسوابق.</span></li>
         <li><svg class="icon"><use href="#i-kwic"/></svg><b>مواضع الكلمة</b><span>كل مواضعها مع ما قبلها وما بعدها، مرتبة ليظهر موضع الافتراق.</span></li>
-        <li><svg class="icon"><use href="#i-layers"/></svg><b>الأبيات المتشابهة</b><span>ما يشترك من الأبيات في كلمتين متتاليتين أو أكثر.</span></li>
+        <li><svg class="icon"><use href="#i-layers"/></svg><b>الأبيات المتشابهة</b><span>ما يشترك من الأبيات في كلمتين متتاليتين أو أكثر، في المتن نفسه أو بين متنين.</span></li>
         <li><svg class="icon"><use href="#i-book"/></svg><b>دون اتصال</b><span>يعمل بعد أول زيارة دون إنترنت.</span></li>
       </ul>
     </section>
@@ -170,8 +170,13 @@
           <button type="button" class="icon-btn step" data-step="1" aria-label="البيت التالي"><svg class="icon"><use href="#i-next"/></svg></button>
         </form>
       </div>
+      <div class="filters">
+        <label class="select-chip"><svg class="icon"><use href="#i-layers"/></svg>
+          <select id="cmp" aria-label="قارن مع"><option value="">في المتن نفسه</option></select>
+        </label>
+      </div>
       <div class="empty" id="similar-empty">
-        <p>اختر بيتًا لترى الأبيات التي تشترك معه في كلمتين متتاليتين أو أكثر، الأندر اشتراكًا أولًا. ويمكنك فتح أي بيت من النتائج والضغط على «المتشابه».</p>
+        <p>اختر بيتًا لترى الأبيات التي تشترك معه في كلمتين متتاليتين أو أكثر، الأندر اشتراكًا أولًا. ويمكنك فتح أي بيت من النتائج والضغط على «المتشابه». ولمقارنة متنين اختر المتن الآخر من القائمة تحت رقم البيت.</p>
         <div class="examples" id="similar-examples"></div>
       </div>
       <div class="page source"><ol class="abyat" id="similar-source"></ol></div>

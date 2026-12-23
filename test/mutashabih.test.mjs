@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { buildCorpus } = require('../src/corpus.js');
-const { concordance, buildIndex, similarVerses } = require('../src/mutashabih.js');
+const { concordance, buildIndex, similarVerses, crossPairs } = require('../src/mutashabih.js');
 
 const verse = (number, sadr, ajuz) => ({ number, bab: 'باب', sadr, ajuz });
 
@@ -60,4 +60,21 @@ test('similar verses share two or more consecutive words; longest and rarest fir
 test('similar verses never include the verse itself', () => {
   const corpus = buildCorpus([verse(1, 'ثم من ثم من', 'كذا'), verse(2, 'لا شيء', 'هنا')]);
   assert.deepEqual(similarVerses(corpus, buildIndex(corpus), 0), []);
+});
+
+test('similar verses can come from another matn, where the same index is not the same verse', () => {
+  const a = buildCorpus([verse(1, 'وسكن يؤده', 'مع نوله'), verse(2, 'لا شيء', 'هنا')]);
+  const b = buildCorpus([verse(1, 'وسكن يؤده', 'مع نوله'), verse(2, 'وفي يؤده مع', 'كذا')]);
+  const sims = similarVerses(a, buildIndex(b), 0, b);
+  // Verse 1 of b matches although it has a's verse index 0.
+  assert.deepEqual(sims.map((s) => [s.verse, s.maxLen]), [[0, 4], [1, 2]]);
+  assert.deepEqual(sims[1].runs, [{ i: 1, j: 1, len: 2 }]);
+});
+
+test('cross pairs list every verse pair of two moton sharing wording, best first', () => {
+  const a = buildCorpus([verse(1, 'قل الحمد لله', 'الذي وحده علا'), verse(2, 'وصل ضم', 'ميم الجمع'), verse(3, 'لا شيء', 'هنا')]);
+  const b = buildCorpus([verse(1, 'وصل ضم', 'ميم الجمع أصل'), verse(2, 'أن الحمد لله', 'الذي وحده')]);
+  const pairs = crossPairs(a, b, buildIndex(b));
+  assert.deepEqual(pairs.map((p) => [p.a, p.b, p.maxLen]), [[0, 1, 4], [1, 0, 4]]);
+  assert.deepEqual(crossPairs(a, buildCorpus([verse(1, 'غير', 'ذلك')]), buildIndex(buildCorpus([verse(1, 'غير', 'ذلك')]))), []);
 });
