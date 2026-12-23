@@ -971,10 +971,11 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 /* Table of contents: numbered tiles, two per row on phones. */
 .doc-toc {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 18px 0 0;
 }
+@media (min-width: 700px) { .doc-toc { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .doc-toc a {
   display: flex;
   align-items: center;
@@ -1055,7 +1056,7 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 .doc-card dl { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--rule); }
 .doc-card dt { color: var(--crimson); font-weight: 700; font-size: .8rem; }
 .doc-card dd { margin: 0 0 8px; font-size: .93rem; line-height: 1.8; }
-.doc-card .doc-note { margin: auto 0 0 !important; padding-top: 6px; font-size: .83rem; }
+.doc-card .doc-note { margin: 4px 0 0 !important; font-size: .83rem; }
 .doc-src {
   display: flex;
   align-items: center;
@@ -1104,8 +1105,17 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 }
 .doc-rules .from::after { content: "←"; margin-inline-start: 10px; color: var(--gold); font-family: var(--ui-font); }
 .doc-rules .to { color: var(--crimson); font-weight: 700; }
+.doc-rules li.wide { grid-column: 1 / -1; }
 .doc-rules small { flex-basis: 100%; color: var(--ink-2); font: .75rem/1.4 var(--ui-font); text-align: center; }
-.doc-prefixes { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 0 4px; vertical-align: middle; }
+.doc-prefix-box {
+  margin: 0 0 14px;
+  padding: 12px 16px 2px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--sheet);
+}
+.doc-prefix-box p { margin-bottom: 8px; }
+.doc-prefixes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .doc-prefixes span {
   min-width: 1.9em;
   padding: 0 .4em;
@@ -1123,7 +1133,7 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 .doc-example .bayt-row:last-child { border-bottom: 0; }
 .doc-pairs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 0 0 12px;
   padding: 0;
@@ -1137,8 +1147,8 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
   background: var(--chip);
   text-align: center;
 }
-.doc-pairs span { color: var(--ink-2); font-size: .85rem; }
-.doc-pairs b { color: var(--crimson); font: 700 1.25rem/1.4 var(--verse-font); }
+.doc-pairs span { color: var(--ink-2); font-size: .8rem; line-height: 1.5; }
+.doc-pairs b { color: var(--crimson); font: 700 clamp(1rem, 4.5vw, 1.25rem)/1.4 var(--verse-font); }
 
 /* Limits and rights: a ruled list with diamond markers, as in the ornament. */
 .doc-limits {
