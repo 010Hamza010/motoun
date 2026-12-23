@@ -16,9 +16,12 @@
     // The theme and text size chosen in the app's settings (see loadPrefs in src/app.js).
     try {
       const p = JSON.parse(localStorage.getItem('moton-prefs')) || {};
-      if (p.theme === 'light' || p.theme === 'dark') document.documentElement.setAttribute('data-theme', p.theme);
+      const t = !p.v && p.theme === 'auto' ? 'light' : p.theme || 'light';
+      if (t !== 'auto') document.documentElement.setAttribute('data-theme', t);
       if (p.size) document.documentElement.setAttribute('data-size', p.size);
-    } catch (e) { /* defaults */ }
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
   </script>
 </head>
 <body class="doc-page">

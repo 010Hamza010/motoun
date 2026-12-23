@@ -442,6 +442,10 @@ test('settings change text size, theme and reader colors', () => {
   lists['input[name=size]'][3].fire('change');
   assert.equal(root.attrs['data-size'], 'xl');
   const metas = () => lists['meta[name=theme-color]'].map((m) => m.content);
+  // Light by default, whatever the system prefers.
+  assert.equal(root.attrs['data-theme'], 'light');
+  assert.deepEqual(metas(), ['#f7f0de', '#f7f0de']);
+  lists['input[name=theme]'][0].fire('change'); // تلقائي
   assert.deepEqual(metas(), ['#f7f0de', '#15120d']);
   lists['input[name=theme]'][2].fire('change');
   assert.equal(root.attrs['data-theme'], 'dark');
@@ -451,4 +455,25 @@ test('settings change text size, theme and reader colors', () => {
   assert.deepEqual(metas(), ['#f7f0de', '#15120d']);
   $('qari').fire('change', { target: { checked: false } });
   assert.equal(root.attrs['data-qari'], 'off');
+});
+
+test('the moon button switches to dark and back, and the choice is kept', () => {
+  const { $, root, localStorage } = boot('#m=shatibiyyah');
+  assert.equal($('theme-toggle').attrs['aria-pressed'], 'false');
+  $('theme-toggle').fire('click');
+  assert.equal(root.attrs['data-theme'], 'dark');
+  assert.equal($('theme-toggle').attrs['aria-pressed'], 'true');
+  assert.equal($('theme-toggle').attrs['aria-label'], 'الوضع الفاتح');
+  assert.equal(boot('', localStorage).root.attrs['data-theme'], 'dark'); // next visit
+  $('theme-toggle').fire('click');
+  assert.equal(root.attrs['data-theme'], 'light');
+});
+
+test('prefs saved before the light default read the old default auto as light', () => {
+  const old = { data: new Map([['moton-prefs', JSON.stringify({ size: 'l', theme: 'auto', qari: true })]]) };
+  old.getItem = (k) => (old.data.has(k) ? old.data.get(k) : null);
+  old.setItem = (k, v) => old.data.set(k, v);
+  const { root } = boot('', old);
+  assert.equal(root.attrs['data-theme'], 'light');
+  assert.equal(root.attrs['data-size'], 'l');
 });

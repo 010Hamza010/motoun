@@ -84,13 +84,22 @@
 
   // ------------------------------------------------------------ preferences
 
+  // v2: the default theme became light. Prefs saved before it stored the
+  // old default 'auto' along with any other setting, so that 'auto' is read
+  // as light once; choosing «تلقائي» again is kept from then on.
   function loadPrefs() {
-    const p = { size: 'm', theme: 'auto', qari: true, ramz: true, sharh: false };
+    const p = { v: 2, size: 'm', theme: 'light', qari: true, ramz: true, sharh: false };
     try {
-      Object.assign(p, JSON.parse(localStorage.getItem(PREFS_KEY)) || {});
+      const saved = JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
+      if (!saved.v && saved.theme === 'auto') saved.theme = 'light';
+      Object.assign(p, saved, { v: 2 });
     } catch (e) { /* private mode or blocked storage: keep defaults */ }
     return p;
   }
+
+  // Whether the page shows dark now: chosen, or on auto from the system.
+  const isDark = () => prefs.theme === 'dark'
+    || (prefs.theme === 'auto' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   function applyPrefs() {
     const root = document.documentElement;
@@ -106,6 +115,12 @@
     }
     for (const r of all('input[name=size]')) r.checked = r.value === prefs.size;
     for (const r of all('input[name=theme]')) r.checked = r.value === prefs.theme;
+    // The header button: a moon to go dark, a sun to come back.
+    const dark = isDark();
+    const toggle = $('theme-toggle');
+    toggle.setAttribute('aria-pressed', String(dark));
+    toggle.setAttribute('aria-label', dark ? 'الوضع الفاتح' : 'الوضع الداكن');
+    toggle.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
     $('qari').checked = prefs.qari;
     $('ramz').checked = prefs.ramz;
     $('read-sharh').checked = prefs.sharh;
@@ -1091,6 +1106,7 @@
   settings.addEventListener('click', (e) => { if (e.target === settings) settings.close(); });
   for (const r of all('input[name=size]')) r.addEventListener('change', () => setPref('size', r.value));
   for (const r of all('input[name=theme]')) r.addEventListener('change', () => setPref('theme', r.value));
+  $('theme-toggle').addEventListener('click', () => setPref('theme', isDark() ? 'light' : 'dark'));
   $('qari').addEventListener('change', (e) => setPref('qari', e.target.checked));
   $('ramz').addEventListener('change', (e) => setPref('ramz', e.target.checked));
   $('read-sharh').addEventListener('change', (e) => {

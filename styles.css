@@ -1319,3 +1319,9 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
   40% { transform: scale(1.5) rotate(-25deg); }
   100% { transform: scale(1) rotate(0); }
 }
+
+/* Narrow phones inside a matn: the logo gives its room to the title, next
+   to the back, theme and settings buttons. */
+@media (max-width: 400px) {
+  :root[data-view="matn"] .brand-mark { display: none; }
+}
