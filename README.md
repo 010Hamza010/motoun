@@ -1,67 +1,138 @@
+<div align="center">
+
+<img src="icons/icon-192.png" width="96" height="96" alt="">
+
 # المتون
 
-Static, offline, mobile-first RTL web app to search moton (starting with حرز الأماني ووجه التهاني) and compare متشابه wording. No backend, no dependencies.
+**Search the moton of the qirāʾāt and compare their متشابه, offline.**
 
-The landing page lists every matn in `data/moton.js`; ready ones open into the tabs below (الشاطبية، الدرة، الطيبة); a matn without data shows as «قريبًا».
+الشاطبية · الدرة · الطيبة, with الوافي and شرح ابن الناظم under each bayt
 
-## Use
+[**Open the app →**](https://010hamza010.github.io/motoun/) &nbsp;·&nbsp; [About the sources (Arabic)](https://010hamza010.github.io/motoun/doc.html)
 
-- Open `index.html` directly (works from `file://`), or serve the folder: `npm run serve` → http://localhost:8000.
-- Hosted on any static host (e.g. GitHub Pages) it installs as an app and works offline through `sw.js`.
+![Offline](https://img.shields.io/badge/works-offline-1d5a8e)
+![No dependencies](https://img.shields.io/badge/dependencies-none-a3242c)
+![Installable](https://img.shields.io/badge/PWA-installable-b08a3e)
+![Tests](https://img.shields.io/badge/tests-node%20--test-6a604f)
 
-The design follows classic printed editions of the poem: ivory paper, Amiri naskh, sadr from the right margin and ajuz to the left, centered bab titles, readers' names in crimson, arabesque frames. Phones get a bottom tab bar and bottom sheets; wide screens get top tabs and two-column verses. Settings (⚙): text size, light/dark/auto theme, reader-name colors.
+</div>
 
-Tabs:
-- **المتن**: the whole poem, bab by bab, with a bab jump menu.
-- **بحث**: exact word, part of word, phrase, or two words in one verse. Text is always shown with tashkeel; search ignores tashkeel/tatweel and treats أ إ آ ٱ = ا, ءا = ا (القرءان = القرآن), ى = ي, ة = ه. Optional prefixes و ف ب ل ك ال (also لل as in للناس، لله). Bab filter; tap a verse to see the verses around it.
-- **مواضع الكلمة**: every occurrence with the words before and after, sorted and grouped by the neighbouring words so similar wording sits together.
-- **أبيات متشابهة**: verses sharing two or more consecutive words with a given verse, rarest shared wording first.
-  «قارن مع» compares across moton instead: a verse against another matn, or, with no verse picked, every verse pair the two share wording in (e.g. 153 pairs between الشاطبية and الدرة). Tapping the other matn's verse opens it there, compared back.
+<p align="center">
+  <img src="docs/screenshots/landing.jpg" width="230" alt="Landing page: the star pattern, resume card and matn cards">
+  <img src="docs/screenshots/search.jpg" width="230" alt="Search for «سما» ignoring tashkeel, with رموز in blue">
+  <img src="docs/screenshots/compare.jpg" width="230" alt="متشابه between الشاطبية and الدرة: verse pairs with shared words highlighted">
+</p>
 
-Commentaries: الشاطبية has الوافي في شرح الشاطبية (عبد الفتاح القاضي, [Shamela book 38075](https://shamela.ws/book/38075)) and الطيبة has شرح طيبة النشر لابن الناظم ([book 29596](https://shamela.ws/book/29596)); `npm run fetch:wafi` / `fetch:nazim`, then `npm run build:sharh`. A commentary appears under the verse in the verse sheet, and under each bayt in المتن with the «الشرح تحت كل بيت» switch. Verses the book explains together share one commentary, shown after the last of them. It loads the first time it is shown; reports in `data/<matn>-<sharh>-report.md`.
+A static, mobile-first, right-to-left web app for people who memorize the
+manẓūmāt of the qirāʾāt and need to tell near-identical verses apart. No
+backend, no build step, no dependencies: open `index.html`, or install it on
+a phone from the [live site](https://010hamza010.github.io/motoun/).
 
-- **المحفوظ**: verses starred from the verse sheet («حفظ»), each with an optional note, in poem order; saved verses get a gold star in every list. Export/import as a JSON file (merging: new verses are added, the more recently edited note wins).
+## Features
 
-Stored in this browser (`src/store.js`, localStorage): `moton-prefs` (display settings), `moton-resume` (last matn, and per matn the last tab and bab: the landing page offers «تابع من حيث توقفت», and a matn reopens on its last bab), `moton-saved-v1` (saved verses and notes). Storage can be cleared, so the doc page and the المحفوظ tab point to export.
-
-رموز (the letters and words that stand for readers) are colored blue, only where a source marks them (`npm run build:rumuz` → `data/<matn>-rumuz.js` + report): الطيبة from Ibn al-Nazim's quotations, which put each ramz in parentheses (المقدمة left out, and a checked list of parenthesized non-rumuz words unmarked); الشاطبية from [ibra700m/Shatibiyyah](https://github.com/ibra700m/Shatibiyyah) (pinned in `sources/`, tagged in 662 of 1173 verses, no license stated); الدرة none. Marks are carried to our text by aligning the verses letter by letter; a letter is kept only when a neighbour aligns too. Settings can turn the color off.
-
-Tap any verse for a sheet with the verses around it: step to the previous/next verse, copy it, open its similar verses, or tap a word to see all its occurrences.
-
-Reader names (نافع، ورش، ابن ذكوان…) are detected automatically in `src/readers.js`; خلف and علي are skipped as ambiguous (خُلْف, على).
-
-The URL hash holds the state, so any view can be bookmarked or shared.
-
-`doc.html` (linked from the landing page and settings) explains the app to its users, in Arabic: what it does, where each matn and commentary comes from, how search and متشابه work, known limits and rights. Update it with the data.
-
-## Adding a matn
-
-1. Put its verses in `data/<id>.js`: `(window.MATN_DATA = window.MATN_DATA || {})['<id>'] = [{number, bab, sadr, ajuz}, …];`
-2. In `data/moton.js`, set its entry to `status: 'ready'` with `data`, `verses`, `babs`, and optionally `readers` (names to color) and `examples`.
-3. Add the data file to `ASSETS` in `sw.js`.
-
-Tests check the counts against the data and that the file is cached. A matn's data loads only when it is opened.
-
-## Data
-
-| File | |
+| | |
 |---|---|
-| `sources/` | Pinned copies of the two sources (commit SHAs and sha256 in `scripts/build-data.mjs`). |
-| `data/shatibiyyah.json` | `{number, bab, sadr, ajuz}` × 1173, copied verbatim from the primary source `matn.txt` (vocalized). |
-| `data/shatibiyyah.js` | Same data as a script, so the app works without a server. |
-| `sources/<id>.shamela.txt` | طيبة النشر ([book 7795](https://shamela.ws/book/7795)) and الدرة المضية ([book 7749](https://shamela.ws/book/7749)) from Shamela, both ed. محمد تميم الزعبي; `npm run fetch:tayyibah` / `fetch:durrah`. |
-| `data/tayyibah.json`, `data/durrah.json` | 1015 and 241 verses, verbatim; babs placed by the printed verse counts (`npm run build:shamela`). |
-| `data/<id>-report.md` | Bab boundaries vs. Shamela heading positions, metadata fixes with their evidence, and tashkeel slips in the digital text. |
-| `data/diff-report.md` | Every difference between `matn.txt` and the unvocalized cross-check `shatibiya.js`. |
+| **المتن** | Each poem bab by bab, as printed: sadr from the right margin, ajuz to the left, bab titles centered, reader names in crimson, **رموز in blue**. Optional commentary under every bayt. |
+| **بحث** | Exact word, part of a word, phrase, or two words in one verse. Text is always shown with tashkeel; search ignores it, unifies أ إ آ ٱ / ى ي / ة ه / ءا ا, and can match attached و ف ب ل ك ال. |
+| **المواضع** | Every occurrence of a word with the words around it, sorted and grouped by its neighbour, so similar wording sits together and the point where two verses part is visible. |
+| **المتشابه** | Verses sharing two or more consecutive words, rarest shared wording first, **in one matn or between two** (153 verse pairs between الشاطبية and الدرة, 820 with الطيبة). |
+| **المحفوظ** | Star a verse, write a note on it, find it later; export and import as JSON. |
+| **Verse sheet** | Tap any verse: the verses around it, its commentary, copy, save, or tap words to search them. |
+| **Comfort** | Light by default, dark with one tap (☾); four text sizes; resumes where you left off; every view has a shareable URL. |
+
+<p align="center">
+  <img src="docs/screenshots/sheet.jpg" width="230" alt="Verse sheet of الطيبة 107 with its رموز in blue">
+  <img src="docs/screenshots/words.jpg" width="230" alt="Occurrences of «حرك» grouped by the following word">
+  <img src="docs/screenshots/saved.jpg" width="230" alt="Saved verses with personal notes">
+  <img src="docs/screenshots/read-dark.jpg" width="230" alt="باب هاء الكناية in dark mode">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/desktop.jpg" width="760" alt="Wide screen: top tabs and sadr/ajuz side by side">
+</p>
+
+## Install it as an app
+
+The site is a Progressive Web App: after the first visit everything,
+including the commentaries, works without a connection.
+
+- **Android (Chrome):** open the [live site](https://010hamza010.github.io/motoun/), then ⋮ → **Install app**.
+- **iPhone (Safari):** Share → **Add to Home Screen**. Installing also keeps Safari from clearing saved verses after a few idle days.
+- **APK / Play Store:** enter the site URL at [pwabuilder.com](https://www.pwabuilder.com) → Android.
+
+Pushing to `master` redeploys GitHub Pages through `.github/workflows/static.yml`.
+
+## Where the texts come from
+
+Nothing is retyped or corrected by hand: each source is pinned (commit or
+download date plus sha256) in `sources/`, and every build writes a report of
+what it found.
+
+| Text | Source | Notes |
+|---|---|---|
+| **الشاطبية**: 1173 verses, 77 babs | [LamisIbraheem/shatibiyyah](https://github.com/LamisIbraheem/shatibiyyah) `matn.txt` (vocalized) | Checked word by word against [Elghamry-Apps/mutashabihat](https://github.com/Elghamry-Apps/mutashabihat); 202 verses differ, all listed in [`data/diff-report.md`](data/diff-report.md). |
+| **الدرة المضية**: 241 verses, 37 babs | [Shamela 7749](https://shamela.ws/book/7749), ed. محمد تميم الزعبي | Babs placed by the printed verse counts; [report](data/durrah-report.md). |
+| **طيبة النشر**: 1015 verses, 64 babs | [Shamela 7795](https://shamela.ws/book/7795), ed. محمد تميم الزعبي | Two bab headings put back in order; [report](data/tayyibah-report.md). |
+| **الوافي** (عبد الفتاح القاضي) | [Shamela 38075](https://shamela.ws/book/38075) | Matched by verse number: 1173 / 1173; [report](data/shatibiyyah-wafi-report.md). |
+| **شرح ابن الناظم** | [Shamela 29596](https://shamela.ws/book/29596) | Verses unnumbered, matched by text: 1013 / 1015; [report](data/tayyibah-nazim-report.md). |
+| **رموز** of الطيبة | Ibn al-Nazim's quotations, which put each ramz in parentheses | 727 verses (المقدمة left out); [report](data/tayyibah-rumuz-report.md). |
+| **رموز** of الشاطبية | [ibra700m/Shatibiyyah](https://github.com/ibra700m/Shatibiyyah) | Tagged in 662 of 1173 verses; the rest stay uncolored; [report](data/shatibiyyah-rumuz-report.md). |
+
+A ramz is colored only where a source marks it; nothing is guessed. Marks are
+carried onto our text by aligning the two editions letter by letter, and a
+letter is kept only when its neighbour aligns too. الدرة has no marked source
+yet, so its رموز are not colored.
+
+The in-app [doc page](https://010hamza010.github.io/motoun/doc.html) explains all of this in Arabic for readers.
+
+## Development
 
 ```sh
-npm run build:data      # regenerate data/ from sources/
-npm run fetch:sources   # re-download the pinned sources, then build
-npm test                # node --test
+npm run serve     # http://localhost:8000 (or just open index.html)
+npm test          # node --test: 110 tests, no packages to install
 ```
 
-Verse text is never edited by the build. Corrections belong in the sources, after checking `diff-report.md` against a printed edition.
+| Command | What it does |
+|---|---|
+| `npm run build:data` | `data/shatibiyyah.json` from the pinned GitHub sources, plus the diff report |
+| `npm run build:shamela` | `data/durrah.json` and `data/tayyibah.json` from the Shamela copies |
+| `npm run build:sharh` | The commentaries, one file per matn, attached verse by verse |
+| `npm run build:rumuz` | The رموز ranges to color, from the marked sources |
+| `npm run fetch:*` | Re-download a pinned source (`sources`, `durrah`, `tayyibah`, `wafi`, `nazim`) |
 
-`fonts/`: Amiri (Arabic subset, SIL Open Font License, see `fonts/OFL.txt`).
+```
+index.html, doc.html    the app and its Arabic doc page
+src/                    plain browser scripts (UMD, so tests load them too)
+  app.js                UI, URL state, verse sheet
+  search.js corpus.js normalize.js   search and Arabic normalization
+  mutashabih.js         concordance, similar verses, pairs between moton
+  readers.js store.js   reader names; saved verses and resume (localStorage)
+  pattern.js motion.js  the star pattern; quiet entrance motion
+data/                   built verses, commentaries, رموز, and their reports
+sources/                pinned copies of every source
+scripts/                the builders above
+sw.js                   offline cache (a test keeps it in sync)
+```
 
-After changing app files, keep `sw.js` `ASSETS` in sync (a test checks this).
+### Adding a matn
+
+1. Put its verses in `data/<id>.js`: `(window.MATN_DATA = window.MATN_DATA || {})['<id>'] = [{number, bab, sadr, ajuz}, …];`
+2. In `data/moton.js`, set its entry to `status: 'ready'` with `data`, `verses`, `babs`, and optionally `readers`, `examples`, `sharh` and `rumuz`.
+3. Add its files to `ASSETS` in `sw.js`.
+
+Tests check the counts against the data and that every file is cached. A matn's data loads only when it is opened.
+
+## Privacy and storage
+
+Everything runs in the browser. Settings, the last place read, and saved
+verses with notes stay in that browser's `localStorage` (`moton-prefs`,
+`moton-resume`, `moton-saved-v1`) and are never sent anywhere. Clearing site
+data erases them, so export saved verses from the المحفوظ tab now and then.
+
+## Credits and rights
+
+- The three moton are classical texts in the public domain. Editions and
+  digital transcriptions belong to their editors and to [al-Maktaba al-Shamela](https://shamela.ws).
+- **الوافي** is by a modern author (d. 1403 AH) and is under copyright. It is included here for personal study.
+- The GitHub sources ([LamisIbraheem](https://github.com/LamisIbraheem/shatibiyyah), [Elghamry-Apps](https://github.com/Elghamry-Apps/mutashabihat), [ibra700m](https://github.com/ibra700m/Shatibiyyah)) state no license. Check with their authors before any public or commercial reuse.
+- Font: [Amiri](https://github.com/aliftype/amiri), SIL Open Font License (`fonts/OFL.txt`).
