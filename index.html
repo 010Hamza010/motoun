@@ -55,14 +55,14 @@
   <main>
     <!-- Landing: every matn on the platform -->
     <section class="landing" id="landing" hidden>
-      <div class="frame landing-hero">
+      <div class="frame landing-hero" data-tilt="4">
         <div class="frame-inner">
           <p class="hero-pre">منصّة</p>
           <h2 class="hero-title">المتون</h2>
           <p class="hero-lead">ابحث في المتون بلا اعتبار للتشكيل، وتتبّع مواضع الكلمات، وقارن المتشابه بين الأبيات.</p>
         </div>
       </div>
-      <button type="button" class="resume" id="resume" hidden>
+      <button type="button" class="resume" id="resume" data-tilt="5" hidden>
         <svg class="icon"><use href="#i-book"/></svg>
         <span class="resume-text"><small>تابع من حيث توقفت</small><b id="resume-title"></b><span id="resume-where"></span></span>
         <svg class="icon resume-go"><use href="#i-next"/></svg>
@@ -297,5 +297,6 @@
   <script src="src/readers.js"></script>
   <script src="src/store.js"></script>
   <script src="src/app.js"></script>
+  <script src="src/motion.js"></script>
 </body>
 </html>

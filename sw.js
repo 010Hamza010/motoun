@@ -23,6 +23,7 @@ const ASSETS = [
   'src/mutashabih.js',
   'src/readers.js',
   'src/store.js',
+  'src/motion.js',
   'src/app.js',
 ];
 

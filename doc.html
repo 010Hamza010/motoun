@@ -50,7 +50,7 @@
   </header>
 
   <main class="doc">
-    <div class="frame doc-hero">
+    <div class="frame doc-hero" data-tilt="4">
       <div class="frame-inner">
         <p class="hero-pre">عن منصّة</p>
         <h2 class="hero-title">المتون</h2>
@@ -64,7 +64,7 @@
       </div>
     </div>
 
-    <nav class="doc-toc" aria-label="محتويات الصفحة">
+    <nav class="doc-toc" data-reveal aria-label="محتويات الصفحة">
       <a href="#about"><i>١</i>ما هذا التطبيق</a>
       <a href="#moton"><i>٢</i>المتون ومصادرها</a>
       <a href="#shuruh"><i>٣</i>الشروح ومصادرها</a>
@@ -77,23 +77,23 @@
 
     <!-- ١ -->
     <section id="about">
-      <h2 class="doc-h"><i>١</i>ما هذا التطبيق</h2>
+      <h2 class="doc-h" data-reveal><i>١</i>ما هذا التطبيق</h2>
       <p class="doc-lead">ثلاثة متون: <b>الشاطبية</b> و<b>الدرة</b> و<b>الطيبة</b>، ومع الشاطبية والطيبة شرح يظهر تحت كل بيت. وفي كل متن خمسة أقسام:</p>
-      <ul class="features doc-features">
+      <ul class="features doc-features" data-reveal>
         <li><svg class="icon"><use href="#i-book"/></svg><b>المتن</b><span>المنظومة كاملة بابًا بابًا، والشرح تحت كل بيت إن شئت.</span></li>
         <li><svg class="icon"><use href="#i-search"/></svg><b>بحث</b><span>عن كلمة، أو جزء كلمة، أو عبارة، أو كلمتين في بيت واحد.</span></li>
         <li><svg class="icon"><use href="#i-kwic"/></svg><b>المواضع</b><span>كل مواضع الكلمة مع ما قبلها وما بعدها، مرتبة ليظهر موضع الافتراق.</span></li>
         <li><svg class="icon"><use href="#i-layers"/></svg><b>المتشابه</b><span>الأبيات المشتركة في كلمتين متتاليتين أو أكثر، في المتن نفسه أو بين متنين.</span></li>
         <li><svg class="icon"><use href="#i-star"/></svg><b>المحفوظ</b><span>أبيات تحفظها من نافذة البيت، مع ملاحظتك على كل منها.</span></li>
       </ul>
-      <p class="doc-callout"><svg class="icon"><use href="#i-wifi"/></svg><span>يعمل التطبيق كله على جهازك بلا خادم. بعد أول زيارة يعمل دون اتصال، ويمكن تثبيته على الشاشة الرئيسية، ولا يُرسَل شيء مما تبحث عنه إلى أي جهة.</span></p>
+      <p class="doc-callout" data-reveal><svg class="icon"><use href="#i-wifi"/></svg><span>يعمل التطبيق كله على جهازك بلا خادم. بعد أول زيارة يعمل دون اتصال، ويمكن تثبيته على الشاشة الرئيسية، ولا يُرسَل شيء مما تبحث عنه إلى أي جهة.</span></p>
     </section>
 
     <!-- ٢ -->
     <section id="moton">
-      <h2 class="doc-h"><i>٢</i>المتون ومصادرها</h2>
+      <h2 class="doc-h" data-reveal><i>٢</i>المتون ومصادرها</h2>
       <div class="doc-cards">
-        <article class="doc-card">
+        <article class="doc-card" data-tilt="6" data-reveal>
           <div class="band" aria-hidden="true"></div>
           <div class="doc-card-body">
             <p class="matn-known">الشاطبية</p>
@@ -112,7 +112,7 @@
           </div>
         </article>
 
-        <article class="doc-card">
+        <article class="doc-card" data-tilt="6" data-reveal>
           <div class="band" aria-hidden="true"></div>
           <div class="doc-card-body">
             <p class="matn-known">الدرة</p>
@@ -128,7 +128,7 @@
           </div>
         </article>
 
-        <article class="doc-card">
+        <article class="doc-card" data-tilt="6" data-reveal>
           <div class="band" aria-hidden="true"></div>
           <div class="doc-card-body">
             <p class="matn-known">الطيبة</p>
@@ -148,9 +148,9 @@
 
     <!-- ٣ -->
     <section id="shuruh">
-      <h2 class="doc-h"><i>٣</i>الشروح ومصادرها</h2>
+      <h2 class="doc-h" data-reveal><i>٣</i>الشروح ومصادرها</h2>
       <div class="doc-cards two">
-        <article class="doc-card">
+        <article class="doc-card" data-tilt="6" data-reveal>
           <div class="band" aria-hidden="true"></div>
           <div class="doc-card-body">
             <p class="matn-known">مع الشاطبية</p>
@@ -171,7 +171,7 @@
           </div>
         </article>
 
-        <article class="doc-card">
+        <article class="doc-card" data-tilt="6" data-reveal>
           <div class="band" aria-hidden="true"></div>
           <div class="doc-card-body">
             <p class="matn-known">مع الطيبة</p>
@@ -192,21 +192,21 @@
           </div>
         </article>
       </div>
-      <p class="doc-callout"><svg class="icon"><use href="#i-file"/></svg><span>الشرح يُنقل بألفاظه كما هي. التعديل الوحيد وصلُ الأسطر التي قطعها نص الشاملة عند نهايات أسطر المطبوع. إذا شرح الكتاب عدة أبيات معًا ظهر الشرح مرة واحدة بعد آخرها كما في الكتاب، ولم تُنقل مقدمة الكتاب ولا عناوين أبوابه. أُخذت النصوص من المكتبة الشاملة في ٢٢ ديسمبر ٢٠٢٦.</span></p>
+      <p class="doc-callout" data-reveal><svg class="icon"><use href="#i-file"/></svg><span>الشرح يُنقل بألفاظه كما هي. التعديل الوحيد وصلُ الأسطر التي قطعها نص الشاملة عند نهايات أسطر المطبوع. إذا شرح الكتاب عدة أبيات معًا ظهر الشرح مرة واحدة بعد آخرها كما في الكتاب، ولم تُنقل مقدمة الكتاب ولا عناوين أبوابه. أُخذت النصوص من المكتبة الشاملة في ٢٢ ديسمبر ٢٠٢٦.</span></p>
     </section>
 
     <!-- ٤ -->
     <section id="search">
-      <h2 class="doc-h"><i>٤</i>كيف يعمل البحث</h2>
+      <h2 class="doc-h" data-reveal><i>٤</i>كيف يعمل البحث</h2>
       <p class="doc-lead">يُعرض النص مشكولًا دائمًا، أما البحث فيتجاوز ما لا يغيّر الكلمة في الحفظ:</p>
-      <ul class="doc-rules">
+      <ul class="doc-rules" data-reveal>
         <li class="wide"><span class="from">التشكيل والتطويل</span><span class="to">يُهملان</span></li>
         <li><span class="from">أ إ آ ٱ</span><span class="to">ا</span></li>
         <li><span class="from">ءا</span><span class="to">ا</span><small>القرءان = القرآن</small></li>
         <li><span class="from">ى</span><span class="to">ي</span></li>
         <li><span class="from">ة</span><span class="to">ه</span></li>
       </ul>
-      <div class="doc-prefix-box">
+      <div class="doc-prefix-box" data-reveal>
         <p>ومع خيار «السوابق» تطابق الكلمة أيضًا ما اتصل بها من:</p>
         <p class="doc-prefixes"><span>و</span><span>ف</span><span>ب</span><span>ل</span><span>ك</span><span>ال</span><span>لل</span></p>
         <p class="doc-note">فالبحث عن «الناس» يجد «للناس»، وعن «الله» يجد «لله».</p>
@@ -216,9 +216,9 @@
 
     <!-- ٥ -->
     <section id="mutashabih">
-      <h2 class="doc-h"><i>٥</i>كيف يُحسب المتشابه</h2>
+      <h2 class="doc-h" data-reveal><i>٥</i>كيف يُحسب المتشابه</h2>
       <p class="doc-lead">يُعدّ البيتان متشابهين إذا اشتركا في <b>كلمتين متتاليتين أو أكثر</b> بعد التسوية السابقة. وتتقدم العبارات النادرة على الشائعة: الاشتراك في «يُؤَدِّهْ مَعْ نُوَلِّهْ» أدل من الاشتراك في «مِنْ بَعْدِ».</p>
-      <figure class="doc-example">
+      <figure class="doc-example" data-reveal>
         <figcaption>مثال من «قارن مع»: أقرب زوج بين الشاطبية والدرة</figcaption>
         <div class="page">
           <ol class="abyat">
@@ -237,7 +237,7 @@
         </div>
       </figure>
       <p>ومن «قارن مع» في قسم المتشابه تقارن بمتن آخر: إما بيتًا واحدًا بأبيات المتن الآخر، أو المتنين كاملين فتظهر أزواج الأبيات المتشابهة بينهما، الأقرب أولًا.</p>
-      <ul class="doc-pairs">
+      <ul class="doc-pairs" data-reveal>
         <li><span>الشاطبية × الدرة</span><b>١٥٣ زوجًا</b></li>
         <li><span>الشاطبية × الطيبة</span><b>٨٢٠ زوجًا</b></li>
         <li><span>الدرة × الطيبة</span><b>١٢٣ زوجًا</b></li>
@@ -247,8 +247,8 @@
 
     <!-- ٦ -->
     <section id="trust">
-      <h2 class="doc-h"><i>٦</i>الأمانة في النقل</h2>
-      <ul class="features doc-features">
+      <h2 class="doc-h" data-reveal><i>٦</i>الأمانة في النقل</h2>
+      <ul class="features doc-features" data-reveal>
         <li><svg class="icon"><use href="#i-shield"/></svg><b>لا تصحيح يدويًّا</b><span>لا يُعدَّل نص بيت ولا شرح. ما يُعرض هو ما في المصدر.</span></li>
         <li><svg class="icon"><use href="#i-pin"/></svg><b>مصادر مثبّتة</b><span>نُسخ المصادر محفوظة كما نُزّلت ومثبّتة ببصمتها، فيظهر أي تغيّر فيها.</span></li>
         <li><svg class="icon"><use href="#i-file"/></svg><b>تقارير مرافقة</b><span>فروق النسختين، وحدود الأبواب، وهفوات التشكيل، ونتائج ربط كل شرح بأبياته.</span></li>
@@ -258,8 +258,8 @@
 
     <!-- ٧ -->
     <section id="limits">
-      <h2 class="doc-h"><i>٧</i>حدود معروفة</h2>
-      <ul class="doc-limits">
+      <h2 class="doc-h" data-reveal><i>٧</i>حدود معروفة</h2>
+      <ul class="doc-limits" data-reveal>
         <li>الدرة بلا شرح حتى الآن.</li>
         <li>الإعدادات وموضع القراءة والمحفوظ وملاحظاتك تبقى في هذا المتصفح وحده، ولا تنتقل بين الأجهزة، وقد تُمحى بمسح بيانات المتصفح. وفي «آيفون» قد يمحوها Safari بعد أيام من عدم الزيارة ما لم يُثبَّت التطبيق على الشاشة الرئيسية. فصدّر المحفوظ احتياطًا من قسم «المحفوظ»، واستورده على الجهاز الآخر.</li>
         <li>حواشي الكتب غير موجودة في نص الشاملة، فعلامات مثل «(١)» في الشرح لا تحيل إلى شيء.</li>
@@ -269,8 +269,8 @@
 
     <!-- ٨ -->
     <section id="rights">
-      <h2 class="doc-h"><i>٨</i>الحقوق</h2>
-      <ul class="doc-limits rights">
+      <h2 class="doc-h" data-reveal><i>٨</i>الحقوق</h2>
+      <ul class="doc-limits rights" data-reveal>
         <li>المتون الثلاثة من التراث وفي الملك العام. حقوق التحقيق والضبط لأصحابها، والنقل عن المكتبة الشاملة.</li>
         <li>الشرحان حقوقهما لأصحابها وناشريها. «الوافي» لمؤلف معاصر (ت ١٤٠٣هـ)، فهو محفوظ الحقوق، وإدراجه هنا للانتفاع الشخصي.</li>
         <li>الخط «أميري» مرخَّص برخصة الخطوط المفتوحة (<bdi dir="ltr" style="white-space:nowrap">SIL OFL</bdi>).</li>
@@ -280,5 +280,6 @@
     <div class="band doc-end" aria-hidden="true"></div>
     <p class="doc-back"><a class="btn primary" href="index.html"><svg class="icon"><use href="#i-prev"/></svg>العودة إلى المتون</a></p>
   </main>
+  <script src="src/motion.js"></script>
 </body>
 </html>
