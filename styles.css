@@ -944,43 +944,226 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 
 /* ------------------------------------------------------------ doc.html */
 
-.doc { padding-bottom: calc(40px + env(safe-area-inset-bottom)); line-height: 1.9; }
+.doc { padding-top: 16px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); line-height: 1.9; }
 .doc p { margin: 0 0 12px; }
-.doc a:not(.btn) { color: var(--crimson); text-underline-offset: 3px; }
-.doc a.icon-btn, .doc-page .appbar a.icon-btn { text-decoration: none; }
-.doc code { padding: 0 .3em; border-radius: 5px; background: var(--chip); font-size: .85em; direction: ltr; unicode-bidi: isolate; }
+.doc a:not(.btn):not(.icon-btn) { color: var(--crimson); text-underline-offset: 3px; }
+.doc-page .appbar a.icon-btn { text-decoration: none; }
+.doc code { padding: 0 .35em; border-radius: 5px; background: var(--chip); font-size: .82em; direction: ltr; unicode-bidi: isolate; }
+.doc section { scroll-margin-top: 16px; }
+
+/* Hero: the landing page's frame, with the platform in numbers. */
+.doc-hero .frame-inner { padding: 30px 18px 24px; text-align: center; }
+.doc-hero .hero-title { font-size: clamp(2.4rem, 12vw, 3.4rem); }
+.doc-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 22px auto 0;
+  max-width: 30em;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+}
+.doc-stats li { display: grid; gap: 2px; }
+.doc-stats li + li { border-inline-start: 1px solid var(--rule); }
+.doc-stats b { color: var(--crimson); font: 700 clamp(1.3rem, 6vw, 1.75rem)/1.2 var(--verse-font); }
+.doc-stats span { color: var(--ink-2); font-size: .78rem; }
+
+/* Table of contents: numbered tiles, two per row on phones. */
 .doc-toc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  margin: 18px 0 0;
 }
 .doc-toc a {
-  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--sheet);
+  color: var(--ink) !important;
+  font-size: .88rem;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: border-color .15s, background .15s;
+}
+.doc-toc a:hover { border-color: var(--crimson); background: var(--crimson-soft); }
+
+/* Numbered section headings, with the gold rule of .section-title. */
+.doc-toc i,
+.doc-h i {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: var(--crimson-soft);
+  color: var(--crimson);
+  font: 700 .85rem/1 var(--verse-font);
+  font-style: normal;
+}
+.doc-h {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  margin: 40px 2px 14px;
+  font: 700 1.4rem/1.5 var(--verse-font);
+}
+.doc-h i { width: 1.6em; height: 1.6em; background: var(--crimson); color: var(--sheet); font-size: 1rem; }
+.doc-h::after { content: ""; flex: 1; height: 1px; background: linear-gradient(to left, var(--gold), transparent); }
+.doc-lead { font: 400 1.12rem/1.95 var(--verse-font); }
+.doc-note { color: var(--ink-2); font-size: .88rem; line-height: 1.85; }
+.doc-features { margin: 0 0 14px; }
+
+.doc-callout {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 14px 0 0 !important;
+  padding: 14px 16px;
+  border-inline-start: 4px solid var(--gold);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hl) 22%, var(--sheet));
+  font-size: .93rem;
+}
+.doc-callout .icon { margin-top: 3px; color: var(--gold); }
+
+/* Source cards, styled like the landing page's matn cards. */
+.doc-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+.doc-cards.two { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.doc-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.doc-card-body { display: flex; flex: 1; flex-direction: column; padding: 14px 16px 16px; }
+.doc-card h3 { margin: 0; font: 700 1.45rem/1.5 var(--verse-font); text-wrap: balance; }
+.doc-by { margin: 2px 0 0 !important; font: 400 1rem/1.7 var(--verse-font); }
+.doc-by small { color: var(--ink-2); white-space: nowrap; }
+.doc-card .matn-meta { margin-top: 10px; }
+.doc-card dl { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--rule); }
+.doc-card dt { color: var(--crimson); font-weight: 700; font-size: .8rem; }
+.doc-card dd { margin: 0 0 8px; font-size: .93rem; line-height: 1.8; }
+.doc-card .doc-note { margin: auto 0 0 !important; padding-top: 6px; font-size: .83rem; }
+.doc-src {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 3px 12px 3px 10px;
   border: 1px solid var(--rule);
   border-radius: 999px;
   background: var(--chip);
-  color: var(--ink) !important;
-  font-size: .85rem;
-  text-decoration: none;
+  font-size: .82rem;
+  text-decoration: none !important;
+  overflow-wrap: anywhere;
 }
-.doc-toc a:hover { border-color: var(--crimson); background: var(--crimson-soft); }
-.doc section { scroll-margin-top: 12px; }
-.doc-list { margin: 0 0 12px; padding-inline-start: 1.2em; }
-.doc-list li { margin-bottom: 4px; }
-.doc-card {
-  margin: 0 0 12px;
-  padding: 14px 16px;
+.doc-src:hover { border-color: var(--crimson); }
+.doc-src .icon { width: 16px; height: 16px; }
+
+/* How much of the matn the commentary was matched to. */
+.doc-meter { margin-top: 12px; }
+.doc-meter-head { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-2); font-size: .8rem; }
+.doc-meter-head b { color: var(--ink); font-family: var(--verse-font); font-size: .95rem; }
+.doc-meter-bar { height: 7px; margin-top: 3px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+.doc-meter-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(to left, var(--crimson), var(--gold)); }
+
+/* Search rules: what the search treats as the same letter. */
+.doc-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.doc-rules li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  padding: 10px;
   border: 1px solid var(--rule);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--sheet);
-  box-shadow: var(--shadow);
+  font: 400 1.25rem/1.5 var(--verse-font);
 }
-.doc-card h3 { margin: 0; font: 700 1.3rem/1.5 var(--verse-font); text-wrap: balance; }
-.doc-by { color: var(--ink-2); font-size: .9rem; }
-.doc-card dl { margin: 0; }
-.doc-card dt { margin-top: 8px; color: var(--crimson); font-weight: 700; font-size: .85rem; }
-.doc-card dd { margin: 0; font-size: .95rem; }
-.doc-back { margin-top: 28px; text-align: center; }
+.doc-rules .from::after { content: "←"; margin-inline-start: 10px; color: var(--gold); font-family: var(--ui-font); }
+.doc-rules .to { color: var(--crimson); font-weight: 700; }
+.doc-rules small { flex-basis: 100%; color: var(--ink-2); font: .75rem/1.4 var(--ui-font); text-align: center; }
+.doc-prefixes { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 0 4px; vertical-align: middle; }
+.doc-prefixes span {
+  min-width: 1.9em;
+  padding: 0 .4em;
+  border-radius: 8px;
+  background: var(--crimson-soft);
+  color: var(--crimson);
+  font: 700 1.05rem/1.7 var(--verse-font);
+  text-align: center;
+}
+
+/* The متشابه example: a real pair, drawn like the app's results. */
+.doc-example { margin: 0 0 16px; }
+.doc-example figcaption { margin: 0 2px 8px; color: var(--ink-2); font-size: .85rem; }
+.doc-example .page { outline: 1.5px solid var(--gold); }
+.doc-example .bayt-row:last-child { border-bottom: 0; }
+.doc-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.doc-pairs li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--chip);
+  text-align: center;
+}
+.doc-pairs span { color: var(--ink-2); font-size: .85rem; }
+.doc-pairs b { color: var(--crimson); font: 700 1.25rem/1.4 var(--verse-font); }
+
+/* Limits and rights: a ruled list with diamond markers, as in the ornament. */
+.doc-limits {
+  margin: 0;
+  padding: 4px 16px;
+  border: 1px dashed var(--rule);
+  border-radius: 14px;
+  list-style: none;
+}
+.doc-limits li { position: relative; padding: 10px 1.3em 10px 0; font-size: .93rem; }
+.doc-limits li + li { border-top: 1px solid var(--rule); }
+.doc-limits li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: .15em;
+  top: 1.15em;
+  width: .5em;
+  height: .5em;
+  background: var(--crimson);
+  transform: rotate(45deg);
+}
+.doc-limits.rights { border-style: solid; background: color-mix(in srgb, var(--sheet) 60%, transparent); }
+.doc-limits.rights li::before { background: var(--gold); }
+
+.doc-end { margin-top: 40px; border-radius: 6px; }
+.doc-back { margin-top: 20px; text-align: center; }
 .doc-back .btn { text-decoration: none; }
 .doc-link { display: block; margin-top: 18px; color: var(--crimson); text-align: center; text-underline-offset: 3px; }
