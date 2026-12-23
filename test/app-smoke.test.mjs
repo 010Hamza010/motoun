@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { ROOT } from '../scripts/build-data.mjs';
 
 // The matn data file is preloaded, so opening it is synchronous here.
-const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/shatibiyyah-wafi.js', 'data/tayyibah.js', 'data/tayyibah-nazim.js', 'data/durrah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/app.js'];
+const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/shatibiyyah-wafi.js', 'data/tayyibah.js', 'data/tayyibah-nazim.js', 'data/durrah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/store.js', 'src/app.js'];
 
 class El {
   constructor(props) {
@@ -30,10 +30,16 @@ class El {
 
 const radios = (name, values) => values.map((value) => new El({ name, value }));
 
-function boot(hash) {
+// In-memory localStorage; pass one to boot() to carry it over to the next visit.
+function memoryStorage() {
+  const data = new Map();
+  return { data, getItem: (k) => (data.has(k) ? data.get(k) : null), setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) };
+}
+
+function boot(hash, localStorage = memoryStorage()) {
   const ids = {};
   const lists = {
-    '[data-tab]': ['read', 'search', 'words', 'similar'].map((tab) => new El({ dataset: { tab } })),
+    '[data-tab]': ['read', 'search', 'words', 'similar', 'saved'].map((tab) => new El({ dataset: { tab } })),
     'input[name=mode]': radios('mode', ['word', 'part', 'phrase', 'two']),
     'input[name=sort]': radios('sort', ['after', 'before', 'order']),
     'input[name=size]': radios('size', ['s', 'm', 'l', 'xl']),
@@ -61,6 +67,9 @@ function boot(hash) {
     location,
     history: { pushState: (_, __, url) => setUrl(url), replaceState: (_, __, url) => setUrl(url), back() {} },
     navigator: {},
+    localStorage,
+    setTimeout: () => 0,
+    clearTimeout() {},
     URLSearchParams,
     addEventListener() {},
     scrollTo() {},
@@ -68,7 +77,7 @@ function boot(hash) {
   ctx.self = ctx.window = ctx;
   vm.createContext(ctx);
   for (const f of SCRIPTS) vm.runInContext(readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-  return { $: ctx.document.getElementById, lists, location, root };
+  return { $: ctx.document.getElementById, lists, location, root, localStorage, ctx };
 }
 
 const countOf = (html, cls) => html.split(`class="${cls}"`).length - 1;
@@ -348,6 +357,63 @@ test('المتن can show the commentary under each bayt, once per explained gro
   assert.match(html, /<summary>شرح الأبيات ١٥–١٧<\/summary>/);
   assert.equal(boot('#m=tayyibah&tab=read').$('read-sharh-switch').hidden, false);
   assert.equal(boot('#m=durrah&tab=read').$('read-sharh-switch').hidden, true);
+});
+
+test('a verse can be saved from its sheet with a note, and listed in المحفوظ', () => {
+  const { $, localStorage } = boot('#m=shatibiyyah&tab=saved');
+  assert.equal($('saved-empty').hidden, false);
+
+  const { $: $2 } = boot('#m=shatibiyyah&v=581', localStorage);
+  assert.equal($2('sheet-note').hidden, true);
+  $2('dialog-save').fire('click');
+  assert.equal($2('dialog-save').attrs['aria-pressed'], 'true');
+  assert.equal($2('sheet-note').hidden, false);
+  $2('note-input').value = 'هنا «يَاءٌ ضُمَّ»';
+  $2('note-input').fire('input');
+
+  // Next visit: listed in poem order with its note; marked in other lists too.
+  const { $: $3 } = boot('#m=shatibiyyah&tab=saved', localStorage);
+  assert.equal($3('saved-empty').hidden, true);
+  assert.equal($3('saved-summary').textContent, 'المحفوظ: بيت واحد · بملاحظة: ١');
+  assert.match($3('saved-results').innerHTML, /<li class="bayt-row saved" data-v="580"/);
+  assert.match($3('saved-results').innerHTML, /<p class="saved-note">هنا «يَاءٌ ضُمَّ»<\/p>/);
+  const { $: $4 } = boot('#m=shatibiyyah&mode=phrase&q=' + encodeURIComponent('ضم مع فتح ضمه'), localStorage);
+  assert.match($4('search-results').innerHTML, /class="bayt-row saved" data-v="580"/);
+  assert.match($4('search-results').innerHTML, /class="bayt-row" data-v="/); // the others stay unmarked
+  // Saved per matn: the Durrah has none.
+  const { $: $5 } = boot('#m=durrah&tab=saved', localStorage);
+  assert.equal($5('saved-empty').hidden, false);
+
+  // Unsaving (the note is confirmed away) empties the list.
+  const { $: $6, ctx } = boot('#m=shatibiyyah&v=581', localStorage);
+  ctx.confirm = () => false;
+  $6('dialog-save').fire('click');
+  assert.equal($6('dialog-save').attrs['aria-pressed'], 'true'); // kept: not confirmed
+  ctx.confirm = () => true;
+  $6('dialog-save').fire('click');
+  assert.equal($6('dialog-save').attrs['aria-pressed'], 'false');
+  assert.equal(boot('#m=shatibiyyah&tab=saved', localStorage).$('saved-empty').hidden, false);
+});
+
+test('the landing page offers to resume, and a matn reopens on its last bab', () => {
+  const { $: $0 } = boot('');
+  assert.equal($0('resume').hidden, true); // first visit
+
+  const { localStorage } = boot('#m=tayyibah&tab=read&rb=5');
+  const { $, location } = boot('', localStorage);
+  assert.equal($('resume').hidden, false);
+  assert.equal($('resume-title').textContent, 'الطيبة');
+  assert.match($('resume-where').textContent, /^المتن · بَابُ هَاءِ الْكِنَايَةِ$/);
+  $('resume').fire('click');
+  assert.equal($('brand-title').textContent, 'طيبة النشر');
+  assert.match(location.hash, /rb=5/);
+
+  // Opening the matn from its card goes back to the bab last read.
+  const { $: $2, location: loc2 } = boot('', localStorage);
+  const card = { dataset: { m: 'tayyibah' } };
+  const btn = { dataset: { open: 'read' } };
+  $2('moton').fire('click', { target: { closest: (sel) => (sel === '.matn-card.ready' ? card : sel === '[data-open]' ? btn : null) } });
+  assert.match(loc2.hash, /m=tayyibah&tab=read&rb=5/);
 });
 
 test('settings change text size, theme and reader colors', () => {

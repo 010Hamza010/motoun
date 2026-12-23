@@ -23,6 +23,9 @@
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M14.5 6.5 9 12l5.5 5.5"/></symbol>
     <symbol id="i-prev" viewBox="0 0 24 24"><path d="M9.5 6.5 15 12l-5.5 5.5"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.1 5.6.8-4 4 .9 5.6L12 16.6l-5 2.7.9-5.6-4-4 5.6-.8z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4.5 6h15M7.5 12h9M10.5 18h3"/></symbol>
   </svg>
 
@@ -46,6 +49,7 @@
     <button type="button" role="tab" id="tab-search" data-tab="search" aria-controls="panel-search"><svg class="icon"><use href="#i-search"/></svg><span>بحث</span></button>
     <button type="button" role="tab" id="tab-words" data-tab="words" aria-controls="panel-words"><svg class="icon"><use href="#i-kwic"/></svg><span>المواضع</span></button>
     <button type="button" role="tab" id="tab-similar" data-tab="similar" aria-controls="panel-similar"><svg class="icon"><use href="#i-layers"/></svg><span>المتشابه</span></button>
+    <button type="button" role="tab" id="tab-saved" data-tab="saved" aria-controls="panel-saved"><svg class="icon"><use href="#i-star"/></svg><span>المحفوظ</span></button>
   </nav>
 
   <main>
@@ -58,6 +62,11 @@
           <p class="hero-lead">ابحث في المتون بلا اعتبار للتشكيل، وتتبّع مواضع الكلمات، وقارن المتشابه بين الأبيات.</p>
         </div>
       </div>
+      <button type="button" class="resume" id="resume" hidden>
+        <svg class="icon"><use href="#i-book"/></svg>
+        <span class="resume-text"><small>تابع من حيث توقفت</small><b id="resume-title"></b><span id="resume-where"></span></span>
+        <svg class="icon resume-go"><use href="#i-next"/></svg>
+      </button>
       <h2 class="section-title">المتون</h2>
       <ul class="moton" id="moton"></ul>
       <ul class="features">
@@ -185,6 +194,22 @@
       <div class="page"><ol class="abyat" id="similar-results"></ol></div>
       <button type="button" class="more" id="similar-more" hidden>عرض المزيد</button>
     </section>
+
+    <!-- المحفوظ: verses starred in the verse sheet, with notes -->
+    <section class="panel" id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden>
+      <div class="saved-bar">
+        <p class="summary" id="saved-summary" aria-live="polite"></p>
+        <div class="saved-actions">
+          <button type="button" class="btn" id="saved-export"><svg class="icon"><use href="#i-download"/></svg>تصدير</button>
+          <label class="btn"><svg class="icon"><use href="#i-upload"/></svg>استيراد<input type="file" id="saved-import" accept="application/json,.json" hidden></label>
+        </div>
+      </div>
+      <div class="empty" id="saved-empty">
+        <p>لم تحفظ أبياتًا من هذا المتن بعد. افتح أي بيت واضغط «حفظ»، ثم اكتب ملاحظتك عليه، مثل: «هنا وصل، وفي البيت الآخر وقف».</p>
+      </div>
+      <div class="page"><ol class="abyat" id="saved-results"></ol></div>
+      <p class="note">المحفوظ في هذا المتصفح وحده، وقد يُمحى بمسح بيانات المتصفح. صدّره احتياطًا أو لنقله إلى جهاز آخر، ثم استورده هناك.</p>
+    </section>
   </main>
 
   <dialog id="verse-dialog" class="sheet" aria-labelledby="dialog-title">
@@ -204,6 +229,10 @@
         <div class="frame-inner"><ol class="abyat" id="dialog-verses"></ol></div>
       </div>
       <button type="button" class="expand" data-expand="after">أبيات تالية</button>
+      <section class="sheet-note" id="sheet-note" hidden>
+        <label for="note-input">ملاحظتك على البيت</label>
+        <textarea id="note-input" rows="3" maxlength="5000" placeholder="مثلًا: هنا «وصل»، وفي البيت الآخر «وقف»"></textarea>
+      </section>
       <section class="sheet-sharh" id="sheet-sharh" hidden>
         <h3 id="sheet-sharh-title"></h3>
         <div class="sharh-text" id="sheet-sharh-body"></div>
@@ -217,6 +246,7 @@
           <div class="selection-actions" id="selection-actions"></div>
         </div>
         <button type="button" class="btn primary" id="dialog-similar"><svg class="icon"><use href="#i-layers"/></svg>المتشابه</button>
+        <button type="button" class="btn" id="dialog-save" aria-pressed="false"><svg class="icon"><use href="#i-star"/></svg><span>حفظ</span></button>
         <button type="button" class="btn" id="dialog-copy"><svg class="icon"><use href="#i-copy"/></svg>نسخ البيت</button>
         <p class="hint" id="sheet-hint">اضغط على كلمة أو أكثر لتحديدها والبحث عنها.</p>
       </footer>
@@ -265,6 +295,7 @@
   <script src="src/search.js"></script>
   <script src="src/mutashabih.js"></script>
   <script src="src/readers.js"></script>
+  <script src="src/store.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>

@@ -22,6 +22,7 @@ const ASSETS = [
   'src/search.js',
   'src/mutashabih.js',
   'src/readers.js',
+  'src/store.js',
   'src/app.js',
 ];
 

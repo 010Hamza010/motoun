@@ -942,6 +942,69 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* ------------------------------------------------------------ saved */
+
+/* A saved verse: a gold star before its number, in every list. */
+.bayt-row.saved .vnum::before { content: "★"; margin-inline-end: .15em; color: var(--gold); }
+.saved-note {
+  grid-column: 2;
+  margin: .35em 0 .1em;
+  padding: .45em .8em;
+  border-inline-start: 3px solid var(--gold);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--hl) 22%, var(--sheet));
+  color: var(--ink);
+  font: .62em/1.8 var(--ui-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.saved-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.saved-bar .summary { margin: 0 2px; }
+.saved-actions { display: flex; gap: 8px; margin-inline-start: auto; }
+.saved-actions .btn { padding: 8px 12px; font-size: .88rem; cursor: pointer; }
+#panel-saved .page { margin-top: 10px; }
+
+#dialog-save[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--hl) 35%, var(--sheet)); }
+#dialog-save[aria-pressed="true"] .icon { fill: var(--gold); stroke: var(--gold); }
+.sheet-note { margin-top: 12px; }
+.sheet-note label { display: block; margin-bottom: 4px; color: var(--crimson); font: 700 .9rem/1.6 var(--ui-font); }
+.sheet-note textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 5.5em;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 16px/1.7 var(--ui-font); /* 16px: iPhone does not zoom into the field */
+  resize: vertical;
+}
+.sheet-note textarea:focus { outline: none; border-color: var(--crimson); box-shadow: 0 0 0 3px var(--crimson-soft); }
+
+/* Landing: back to where the reader left off. */
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--hl) 25%, var(--sheet));
+  box-shadow: var(--shadow);
+  text-align: start;
+  transition: transform .15s;
+}
+.resume:hover { transform: translateY(-2px); }
+.resume > .icon { width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--crimson); color: var(--sheet); }
+.resume-text { display: grid; flex: 1; min-width: 0; }
+.resume-text small { color: var(--ink-2); font-size: .78rem; }
+.resume-text b { font: 700 1.2rem/1.4 var(--verse-font); }
+.resume-text span { overflow: hidden; color: var(--ink-2); font-size: .85rem; white-space: nowrap; text-overflow: ellipsis; }
+.resume-go { color: var(--crimson); }
+
 /* ------------------------------------------------------------ doc.html */
 
 .doc { padding-top: 16px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); line-height: 1.9; }

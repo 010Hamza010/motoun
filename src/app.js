@@ -9,6 +9,7 @@
   const M = window.ShatMutashabih;
   const C = window.ShatCorpus;
   const R = window.ShatReaders;
+  const store = window.ShatStore.createStore(storageOrNull());
   const MOTON = window.MOTON;
   let matn = null; // registry entry of the open matn
   let corpus = null; // its indexed verses
@@ -20,7 +21,8 @@
   const otherLoading = new Set();
   const crossCache = new Map(); // 'a|b' -> crossPairs(a, b)
 
-  const TABS = ['read', 'search', 'words', 'similar'];
+  const TABS = ['read', 'search', 'words', 'similar', 'saved'];
+  const TAB_NAMES = { read: 'المتن', search: 'بحث', words: 'المواضع', similar: 'المتشابه', saved: 'المحفوظ' };
   const SORTS = ['after', 'before', 'order'];
   const PAGE = { search: 50, similar: 20 };
   const DEFAULTS = { m: '', tab: 'search', rb: '0', q: '', mode: 'word', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', cmp: '', v: '' };
@@ -69,6 +71,14 @@
       .replace(/[۰-۹]/g, (c) => c.charCodeAt(0) - 0x6f0);
     const n = /^\d+$/.test(d) ? Number(d) : NaN;
     return n >= 1 && n <= corpus.verses.length ? n : null;
+  }
+
+  function storageOrNull() {
+    try {
+      return window.localStorage || null;
+    } catch (e) {
+      return null; // access itself can throw when storage is blocked
+    }
   }
 
   // ------------------------------------------------------------ preferences
@@ -141,6 +151,8 @@
     if (!matn || matn.id !== entry.id) return loadMatn(entry);
     if (state.cmp && !compareEntry()) state.cmp = DEFAULTS.cmp; // unknown, not ready, or the open matn itself
     showView('matn');
+    const bab = corpus.babs[Number(state.rb)];
+    store.setResume(matn.id, { tab: state.tab, rb: state.rb, bab: bab ? bab.name : '' });
     for (const t of TABS) {
       $('tab-' + t).setAttribute('aria-selected', String(state.tab === t));
       $('panel-' + t).hidden = state.tab !== t;
@@ -149,7 +161,8 @@
     if (state.tab === 'read') renderRead();
     else if (state.tab === 'search') renderSearch();
     else if (state.tab === 'words') renderWords();
-    else renderSimilar();
+    else if (state.tab === 'similar') renderSimilar();
+    else renderSaved();
     renderDialog();
   }
 
@@ -358,13 +371,29 @@
   function renderLanding() {
     showView('landing');
     if ($('verse-dialog').open) $('verse-dialog').close();
+    renderResume();
     if (drawn.landing) return;
     drawn.landing = true;
     $('moton').innerHTML = MOTON.map(matnCardHtml).join('');
   }
 
+  // «تابع»: back to the last matn, tab and bab read.
+  function renderResume() {
+    const m = store.lastMatn();
+    const entry = MOTON.find((x) => x.id === m && x.status === 'ready');
+    const pos = entry && store.position(m);
+    $('resume').hidden = !pos || !TABS.includes(pos.tab);
+    if ($('resume').hidden) return;
+    const where = [TAB_NAMES[pos.tab]];
+    if (pos.tab === 'read' && pos.bab) where.push(pos.bab);
+    $('resume-title').textContent = entry.known;
+    $('resume-where').textContent = where.join(' · ');
+  }
+
+  // A matn opens on the bab it was last read at.
   function openMatn(id, tab) {
-    setState(Object.assign(resetState(), { m: id, tab }), true);
+    const pos = store.position(id);
+    setState(Object.assign(resetState(), { m: id, tab, rb: pos && pos.rb ? String(pos.rb) : DEFAULTS.rb }), true);
     window.scrollTo(0, 0);
   }
 
@@ -405,7 +434,8 @@
     const named = opts.named || o ? `${(o ? o.entry : matn).known} · ` : '';
     const meta = opts.meta ? `<span class="vmeta">${esc(named + bab)}</span>` : '';
     const at = o ? `data-om="${o.entry.id}" data-ov="${v.index}"` : `data-v="${v.index}"`;
-    return `<li class="bayt-row${opts.cls ? ' ' + opts.cls : ''}" ${at} tabindex="0">
+    const cls = (opts.cls ? ' ' + opts.cls : '') + (store.isSaved((o ? o.entry : matn).id, v.number) ? ' saved' : '');
+    return `<li class="bayt-row${cls}" ${at} tabindex="0">
   <span class="vnum">${num(v.number)}</span>
   <div class="bayt"><span class="sadr">${halfHtml(v, 0, ranges, o)}</span><span class="ajuz">${halfHtml(v, 1, ranges, o)}</span></div>${meta}${opts.extra || ''}
 </li>`;
@@ -587,6 +617,56 @@
     window.scrollTo(0, 0);
   }
 
+  // ------------------------------------------------------------ saved verses
+
+  function renderSaved() {
+    const items = store.list(matn.id).filter((it) => it.n <= corpus.verses.length);
+    const key = JSON.stringify(items);
+    if (drawn.saved === key) return;
+    drawn.saved = key;
+    $('saved-empty').hidden = items.length > 0;
+    const noted = items.filter((it) => it.note.trim()).length;
+    $('saved-summary').textContent = items.length
+      ? `المحفوظ: ${count(items.length, 'verse')}${noted ? ` · بملاحظة: ${num(noted)}` : ''}`
+      : '';
+    $('saved-results').innerHTML = pageHtml(items.map((it) => ({
+      v: corpus.verses[it.n - 1],
+      extra: it.note.trim() ? `<p class="saved-note">${esc(it.note)}</p>` : '',
+    })));
+  }
+
+  function exportSaved() {
+    const data = store.exportData();
+    if (!data.items.length) return toast('لا محفوظات لتصديرها');
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `moton-saved-${data.exported.slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(`صُدّر ${count(data.items.length, 'verse')}`);
+  }
+
+  async function importSaved(file) {
+    try {
+      const res = store.importData(JSON.parse(await file.text()));
+      savedChanged();
+      toast(res.added || res.updated
+        ? `أُضيف ${num(res.added)} وحُدّث ${num(res.updated)}`
+        : 'لا جديد في الملف');
+    } catch (e) {
+      toast('الملف ليس ملف محفوظات من هذا التطبيق');
+    }
+  }
+
+  // Saved marks show in every list: redraw them all.
+  function savedChanged() {
+    for (const k of Object.keys(drawn)) if (k !== 'landing') delete drawn[k];
+    render();
+  }
+
   // ------------------------------------------------------------- verse sheet
 
   // Half-verse with each word as a toggle button for selecting words to search.
@@ -621,6 +701,7 @@
 </li>`;
     }
     $('dialog-verses').innerHTML = html;
+    renderSheetSave();
     renderSheetSharh();
     document.querySelector('[data-expand=before]').hidden = context.from === 0;
     document.querySelector('[data-expand=after]').hidden = context.to === corpus.verses.length;
@@ -628,6 +709,34 @@
       const to = context.center + Number(b.dataset.nav);
       b.disabled = to < 0 || to >= corpus.verses.length;
     }
+  }
+
+  // «حفظ» and, for a saved verse, its note.
+  function renderSheetSave() {
+    const n = corpus.verses[context.center].number;
+    const it = store.get(matn.id, n);
+    const btn = $('dialog-save');
+    btn.setAttribute('aria-pressed', String(!!it));
+    btn.querySelector('span').textContent = it ? 'محفوظ' : 'حفظ';
+    $('sheet-note').hidden = !it;
+    const input = $('note-input');
+    if (input.value !== (it ? it.note : '')) input.value = it ? it.note : '';
+  }
+
+  function toggleSave() {
+    const n = corpus.verses[context.center].number;
+    const it = store.get(matn.id, n);
+    if (it) {
+      if (it.note.trim() && typeof confirm === 'function' && !confirm('إزالة البيت من المحفوظ تحذف ملاحظتك عليه. أتريد المتابعة؟')) return;
+      store.remove(matn.id, n);
+      toast('أُزيل من المحفوظ');
+    } else {
+      store.save(matn.id, n);
+      toast('حُفظ البيت');
+    }
+    renderSheetSave();
+    savedChanged();
+    if (!it) $('note-input').focus();
   }
 
   // The commentary on the sheet's verse, under the verses.
@@ -910,6 +1019,23 @@
     window.scrollTo(0, 0);
   });
   $('dialog-copy').addEventListener('click', copyVerse);
+  $('dialog-save').addEventListener('click', toggleSave);
+  $('note-input').addEventListener('input', (e) => {
+    store.setNote(matn.id, corpus.verses[context.center].number, e.target.value);
+    delete drawn.saved; // the sheet stays as it is while typing
+  });
+  $('saved-export').addEventListener('click', exportSaved);
+  $('saved-import').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) importSaved(file);
+    e.target.value = ''; // the same file can be picked again
+  });
+  $('resume').addEventListener('click', () => {
+    const m = store.lastMatn();
+    const pos = store.position(m);
+    setState(Object.assign(resetState(), { m, tab: pos.tab, rb: String(pos.rb || DEFAULTS.rb) }), true);
+    window.scrollTo(0, 0);
+  });
   for (const b of all('[data-expand]')) {
     b.addEventListener('click', () => {
       const before = b.dataset.expand === 'before';

@@ -20,6 +20,10 @@ Tabs:
 
 Commentaries: الشاطبية has الوافي في شرح الشاطبية (عبد الفتاح القاضي, [Shamela book 38075](https://shamela.ws/book/38075)) and الطيبة has شرح طيبة النشر لابن الناظم ([book 29596](https://shamela.ws/book/29596)); `npm run fetch:wafi` / `fetch:nazim`, then `npm run build:sharh`. A commentary appears under the verse in the verse sheet, and under each bayt in المتن with the «الشرح تحت كل بيت» switch. Verses the book explains together share one commentary, shown after the last of them. It loads the first time it is shown; reports in `data/<matn>-<sharh>-report.md`.
 
+- **المحفوظ**: verses starred from the verse sheet («حفظ»), each with an optional note, in poem order; saved verses get a gold star in every list. Export/import as a JSON file (merging: new verses are added, the more recently edited note wins).
+
+Stored in this browser (`src/store.js`, localStorage): `moton-prefs` (display settings), `moton-resume` (last matn, and per matn the last tab and bab: the landing page offers «تابع من حيث توقفت», and a matn reopens on its last bab), `moton-saved-v1` (saved verses and notes). Storage can be cleared, so the doc page and the المحفوظ tab point to export.
+
 Tap any verse for a sheet with the verses around it: step to the previous/next verse, copy it, open its similar verses, or tap a word to see all its occurrences.
 
 Reader names (نافع، ورش، ابن ذكوان…) are detected automatically in `src/readers.js`; خلف and علي are skipped as ambiguous (خُلْف, على).
