@@ -24,6 +24,7 @@ const ASSETS = [
   'src/readers.js',
   'src/store.js',
   'src/motion.js',
+  'src/pattern.js',
   'src/app.js',
 ];
 

@@ -356,7 +356,7 @@
       <button type="button" class="btn" data-open="read"><svg class="icon"><use href="#i-book"/></svg>المتن</button>
       <button type="button" class="btn" data-open="similar"><svg class="icon"><use href="#i-layers"/></svg>المتشابه</button>
     </div>` : '';
-    return `<li class="matn-card ${ready ? 'ready' : 'soon'}" data-m="${m.id}"${ready ? ' data-tilt="10"' : ' aria-disabled="true"'}>
+    return `<li class="matn-card ${ready ? 'ready' : 'soon'}" data-m="${m.id}"${ready ? '' : ' aria-disabled="true"'}>
   <div class="band" aria-hidden="true"></div>
   <div class="matn-body">
     <p class="matn-known">${esc(m.known)}</p>

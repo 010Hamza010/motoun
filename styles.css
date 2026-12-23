@@ -1241,80 +1241,42 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 .doc-back .btn { text-decoration: none; }
 .doc-link { display: block; margin-top: 18px; color: var(--crimson); text-align: center; text-underline-offset: 3px; }
 
-/* ------------------------------------------------------------- motion */
-/* Depth is always on (it is static); movement only without a reduced-motion
-   preference. src/motion.js sets --rx/--ry (tilt) and --mx/--my (light). */
-
-/* Matn cards as book covers: a shaded spine on the right, as an Arabic book
-   is bound, and a stack of page edges at the left and bottom. */
-.matn-card.ready {
-  position: relative;
-  box-shadow:
-    -2px 2px 0 0 var(--sheet), -2px 2px 0 1px var(--rule),
-    -4px 4px 0 0 var(--sheet), -4px 4px 0 1px var(--rule),
-    -6px 6px 0 0 var(--sheet), -6px 6px 0 1px var(--rule),
-    var(--shadow);
-}
-.matn-card.ready::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 14px;
-  background: linear-gradient(to left, rgb(0 0 0 / 14%), rgb(0 0 0 / 3%) 60%, transparent);
-  pointer-events: none;
-}
-/* Light that follows the pointer across a tilted surface. */
-[data-tilt] { --rx: 0deg; --ry: 0deg; --lift: 0px; }
-.matn-card.ready::after,
-.doc-card::after {
-  content: "";
+/* ------------------------------------------------------------ pattern */
+/* The eight-pointed star pattern src/pattern.js draws behind the heroes:
+   strongest at the frame's edges, fading out behind the title. */
+[data-pattern] { overflow: hidden; }
+[data-pattern] > :not(.pattern) { position: relative; }
+.pattern {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 22%), transparent 55%);
-  opacity: 0;
-  transition: opacity .3s;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  opacity: .5;
+  -webkit-mask: radial-gradient(closest-side, transparent 55%, #000 135%);
+  mask: radial-gradient(closest-side, transparent 55%, #000 135%);
   pointer-events: none;
 }
-.doc-card { position: relative; }
-.tilting::after { opacity: 1; }
+.pattern path + path { stroke: var(--crimson); opacity: .6; }
+@media (prefers-reduced-motion: no-preference) {
+  .pattern.drawing path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: trace 1.6s cubic-bezier(.45, 0, .2, 1) var(--d) forwards;
+  }
+  .pattern.drawing path + path { animation-duration: .9s; animation-delay: calc(var(--d) + .9s); }
+}
+@keyframes trace { to { stroke-dashoffset: 0; } }
+
+/* ------------------------------------------------------------- motion */
+/* Quiet movement only, and none with a reduced-motion preference. */
 
 @media (prefers-reduced-motion: no-preference) {
-  /* 3D tilt toward the pointer, lifted while it is over the element. */
-  [data-tilt] {
-    transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift));
-    transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .3s, border-color .15s, opacity .6s ease-out, translate .6s cubic-bezier(.2, .8, .2, 1);
-  }
-  [data-tilt].tilting { --lift: -4px; transition: transform .08s linear, box-shadow .3s, border-color .15s, opacity .6s ease-out, translate .6s cubic-bezier(.2, .8, .2, 1); }
-  .matn-card.ready:hover { transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift)); }
-  .matn-card.ready.tilting {
-    box-shadow:
-      -2px 2px 0 0 var(--sheet), -2px 2px 0 1px var(--rule),
-      -4px 4px 0 0 var(--sheet), -4px 4px 0 1px var(--rule),
-      -6px 6px 0 0 var(--sheet), -6px 6px 0 1px var(--rule),
-      0 18px 40px rgb(60 40 10 / 18%);
-  }
-  /* The framed hero: its title floats above the page while it tilts. */
-  .landing-hero, .landing-hero .frame-inner, .doc-hero, .doc-hero .frame-inner { transform-style: preserve-3d; }
-  .landing-hero .hero-title, .doc-hero .hero-title { transform: translateZ(40px); }
-  .landing-hero .hero-lead, .doc-hero .hero-lead { transform: translateZ(18px); }
-
-  /* The title shines once, gold passing across the ink. */
-  .landing-hero .hero-title, .doc-hero .hero-title {
-    background: linear-gradient(100deg, var(--ink) 42%, var(--gold) 50%, var(--ink) 58%) 120% 0 / 250% 100% no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: shine 2.4s .4s cubic-bezier(.4, 0, .2, 1) both;
-  }
-
-  /* The header band's diamonds drift slowly, like a turning border. */
-  .appbar .band::after { animation: band-flow 40s linear infinite; }
-
   /* Entrances: cards and rows rise in, one after another. */
-  .moton > li, .features li { animation: rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
-  .resume { animation: rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .moton > li, .features li, .resume { animation: rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
   #read-verses > li, #similar-results > li, #saved-results > li, #words-results .group {
     animation: rise .4s cubic-bezier(.2, .8, .2, 1) backwards;
   }
@@ -1333,22 +1295,17 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
   /* Buttons press in. */
   .btn, .chip, .doc-toc a { transition: transform .12s, background .15s, border-color .15s; }
   .btn:active, .chip:active { transform: scale(.96); }
-  .resume:hover .resume-go { animation: nudge .8s ease-in-out infinite; }
 
   /* Saving a verse: the star pops and spins once. */
   #dialog-save.pop .icon { animation: pop .5s cubic-bezier(.3, 1.6, .5, 1); }
 
   /* Doc page: sections rise in as they scroll into view. */
-  /* `translate`, not `transform`, so it adds to the tilt of the cards. */
-  .reveal-on [data-reveal]:not([data-tilt]) { transition: opacity .6s ease-out, translate .6s cubic-bezier(.2, .8, .2, 1); }
+  .reveal-on [data-reveal] { transition: opacity .6s ease-out, translate .6s cubic-bezier(.2, .8, .2, 1); }
   .reveal-on [data-reveal]:not(.in) { opacity: 0; translate: 0 18px; }
 }
 
 @keyframes rise { from { opacity: 0; translate: 0 14px; } }
 @keyframes settle { from { opacity: 0; translate: 0 6px; } }
-@keyframes shine { to { background-position: -20% 0; } }
-@keyframes band-flow { to { -webkit-mask-position: -240px 50%; mask-position: -240px 50%; } }
-@keyframes nudge { 50% { transform: translateX(-4px); } }
 @keyframes pop {
   40% { transform: scale(1.5) rotate(-25deg); }
   100% { transform: scale(1) rotate(0); }
