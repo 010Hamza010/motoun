@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>عن التطبيق · المتون</title>
+  <meta name="description" content="ما هذا التطبيق، ومن أين أُخذت نصوص المتون والشروح، وكيف يعمل البحث والمتشابه.">
+  <meta name="theme-color" content="#f7f0de" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15120d" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/amiri-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // The theme and text size chosen in the app's settings (see loadPrefs in src/app.js).
+    try {
+      const p = JSON.parse(localStorage.getItem('moton-prefs')) || {};
+      if (p.theme === 'light' || p.theme === 'dark') document.documentElement.setAttribute('data-theme', p.theme);
+      if (p.size) document.documentElement.setAttribute('data-size', p.size);
+    } catch (e) { /* defaults */ }
+  </script>
+</head>
+<body class="doc-page">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M9.5 6.5 15 12l-5.5 5.5"/></symbol>
+  </svg>
+
+  <header class="appbar">
+    <div class="band" aria-hidden="true"></div>
+    <div class="appbar-row">
+      <a class="icon-btn" href="index.html" aria-label="العودة إلى المتون"><svg class="icon"><use href="#i-prev"/></svg></a>
+      <a class="brand" href="index.html">
+        <img class="brand-mark" src="icon.svg" alt="" width="36" height="36">
+        <div>
+          <h1>عن التطبيق</h1>
+          <p>المتون · المصادر وطريقة العمل</p>
+        </div>
+      </a>
+    </div>
+  </header>
+
+  <main class="doc">
+    <nav class="doc-toc" aria-label="محتويات الصفحة">
+      <a href="#about">ما هذا التطبيق</a>
+      <a href="#moton">المتون ومصادرها</a>
+      <a href="#shuruh">الشروح ومصادرها</a>
+      <a href="#search">البحث</a>
+      <a href="#mutashabih">المتشابه</a>
+      <a href="#trust">الأمانة في النقل</a>
+      <a href="#limits">حدود معروفة</a>
+      <a href="#rights">الحقوق</a>
+    </nav>
+
+    <section id="about">
+      <h2 class="section-title">ما هذا التطبيق</h2>
+      <p>«المتون» تطبيق للبحث في متون القراءات ومقارنة المتشابه من ألفاظها، صُنع لمن يحفظ هذه المنظومات ويحتاج أن يميّز بين الأبيات المتقاربة في اللفظ. يضم ثلاثة متون: <b>الشاطبية</b> و<b>الدرة</b> و<b>الطيبة</b>، ومع الشاطبية والطيبة شرح يظهر تحت كل بيت.</p>
+      <ul class="doc-list">
+        <li><b>المتن:</b> المنظومة كاملة بابًا بابًا، مع الشرح تحت كل بيت إن شئت.</li>
+        <li><b>بحث:</b> عن كلمة أو جزء كلمة أو عبارة أو كلمتين في بيت واحد.</li>
+        <li><b>المواضع:</b> كل مواضع الكلمة مع ما قبلها وما بعدها، مرتبة ليظهر موضع الافتراق.</li>
+        <li><b>المتشابه:</b> الأبيات التي تشترك في كلمتين متتاليتين أو أكثر، في المتن نفسه أو بين متنين.</li>
+      </ul>
+      <p>يعمل التطبيق كله على جهازك بلا خادم: بعد أول زيارة يعمل دون اتصال، ويمكن تثبيته على الشاشة الرئيسية. لا يُرسَل شيء مما تبحث عنه إلى أي جهة.</p>
+    </section>
+
+    <section id="moton">
+      <h2 class="section-title">المتون ومصادرها</h2>
+
+      <article class="doc-card">
+        <p class="matn-known">الشاطبية</p>
+        <h3>حرز الأماني ووجه التهاني</h3>
+        <p class="doc-by">للإمام القاسم بن فِيرُّه الشاطبي (ت ٥٩٠هـ) · ١١٧٣ بيتًا · ٧٧ بابًا</p>
+        <dl>
+          <dt>النص المعروض</dt>
+          <dd>النسخة المشكولة <code>matn.txt</code> من مستودع <a href="https://github.com/LamisIbraheem/shatibiyyah" rel="noopener">LamisIbraheem/shatibiyyah</a> على GitHub، منقولة حرفًا بحرف.</dd>
+          <dt>نسخة المقابلة</dt>
+          <dd>نسخة غير مشكولة <code>shatibiya.js</code> من مستودع <a href="https://github.com/Elghamry-Apps/mutashabihat" rel="noopener">Elghamry-Apps/mutashabihat</a>. اتفقت النسختان في عدد الأبيات والأبواب ومواضع بدايتها، واختلفتا في ٢٠٢ بيت: ٧٣ منها في لفظ أو في موضع الفصل بين الشطرين، والباقي في الرسم وحده (كالألف والياء في القافية). كلها مسجلة في تقرير الفروق، ولم يُعدَّل منها شيء.</dd>
+        </dl>
+      </article>
+
+      <article class="doc-card">
+        <p class="matn-known">الدرة</p>
+        <h3>الدرة المضية في القراءات الثلاث المتممة للعشر</h3>
+        <p class="doc-by">للإمام محمد بن محمد ابن الجزري (ت ٨٣٣هـ) · ٢٤١ بيتًا · ٣٧ بابًا</p>
+        <dl>
+          <dt>المصدر</dt>
+          <dd><a href="https://shamela.ws/book/7749" rel="noopener">المكتبة الشاملة، الكتاب ٧٧٤٩</a>: تحقيق محمد تميم الزعبي، دار الهدى، الطبعة الثانية ١٤٢١هـ.</dd>
+          <dt>ملاحظات</dt>
+          <dd>الأبواب موزعة بعدد الأبيات المطبوع بعد كل عنوان، و٨ عناوين بلا عدد أُخذ طولها من موضعها في نص الشاملة. البيت ٢٣٩ مرقوم في المصدر ٢٣٨ مرة ثانية، فعُدّ ٢٣٩.</dd>
+        </dl>
+      </article>
+
+      <article class="doc-card">
+        <p class="matn-known">الطيبة</p>
+        <h3>طيبة النشر في القراءات العشر</h3>
+        <p class="doc-by">للإمام محمد بن محمد ابن الجزري (ت ٨٣٣هـ) · ١٠١٥ بيتًا · ٦٤ بابًا</p>
+        <dl>
+          <dt>المصدر</dt>
+          <dd><a href="https://shamela.ws/book/7795" rel="noopener">المكتبة الشاملة، الكتاب ٧٧٩٥</a>: تحقيق محمد تميم الزعبي، دار الهدى، جدة، الطبعة الأولى ١٤١٤هـ.</dd>
+          <dt>ملاحظات</dt>
+          <dd>صُحّح ترتيب عنوانين فقط: «باب السكت» قبل «باب وقف حمزة»، لأن البيت ٢٣٥ «وَالسَّكْتُ عَنْ حَمْزةَ…» يفتتح باب السكت. نص الأبيات نفسه لم يُمسّ.</dd>
+        </dl>
+      </article>
+    </section>
+
+    <section id="shuruh">
+      <h2 class="section-title">الشروح ومصادرها</h2>
+
+      <article class="doc-card">
+        <p class="matn-known">مع الشاطبية</p>
+        <h3>الوافي في شرح الشاطبية</h3>
+        <p class="doc-by">للشيخ عبد الفتاح القاضي (ت ١٤٠٣هـ)</p>
+        <dl>
+          <dt>المصدر</dt>
+          <dd><a href="https://shamela.ws/book/38075" rel="noopener">المكتبة الشاملة، الكتاب ٣٨٠٧٥</a>: مكتبة السوادي، الطبعة الرابعة ١٤١٢هـ.</dd>
+          <dt>الربط بالأبيات</dt>
+          <dd>بأرقام الأبيات المطبوعة في الكتاب: وُجدت الأبيات كلها (١١٧٣ من ١١٧٣)، ثم قوبل لفظ كل بيت كما نقله الشارح بنص المتن للتأكد. أربعة أبيات (٢٢٩، ٢٤٤، ٤٠٥، ٤٩٨) شرحها الكتاب شطرًا شطرًا فجُمع شرحاها. في ٢٥ موضعًا صورة أو جدول في المطبوع، يظهر مكانها تنبيه.</dd>
+        </dl>
+      </article>
+
+      <article class="doc-card">
+        <p class="matn-known">مع الطيبة</p>
+        <h3>شرح طيبة النشر</h3>
+        <p class="doc-by">لابن الناظم: أبي بكر أحمد بن محمد ابن الجزري</p>
+        <dl>
+          <dt>المصدر</dt>
+          <dd><a href="https://shamela.ws/book/29596" rel="noopener">المكتبة الشاملة، الكتاب ٢٩٥٩٦</a>: ضبط أنس مهرة، دار الكتب العلمية، الطبعة الثانية ١٤٢٠هـ.</dd>
+          <dt>الربط بالأبيات</dt>
+          <dd>الأبيات في هذا الشرح غير مرقومة، فرُبط كل بيت ينقله الشارح بأقرب بيت إليه لفظًا من المتن في موضعه. وُجد ١٠١٣ بيتًا من ١٠١٥: البيت ٥٤ لم يرد في الكتاب فيظهر «لم يُشرح»، والبيت ٥٦٢ نُقل نصفه فقط فشرحه تحت البيت ٥٦١.</dd>
+        </dl>
+      </article>
+
+      <p>الشرح يُنقل بألفاظه كما هي. التعديل الوحيد وصلُ الأسطر التي قطعها نص الشاملة عند نهايات أسطر المطبوع. إذا شرح الكتاب عدة أبيات معًا ظهر الشرح مرة واحدة بعد آخرها كما في الكتاب. ولم تُنقل مقدمة الكتاب ولا عناوين أبوابه. أُخذت كل النصوص من المكتبة الشاملة في ٢٢ ديسمبر ٢٠٢٦.</p>
+    </section>
+
+    <section id="search">
+      <h2 class="section-title">كيف يعمل البحث</h2>
+      <p>يُعرض النص مشكولًا دائمًا، أما البحث فيتجاوز ما لا يغيّر الكلمة في الحفظ:</p>
+      <ul class="doc-list">
+        <li>يُهمل التشكيل والتطويل.</li>
+        <li>تُعامل «أ إ آ ٱ» معاملة «ا»، و«ءا» معاملة «ا» (القرءان = القرآن)، و«ى» معاملة «ي»، و«ة» معاملة «ه».</li>
+        <li>مع خيار «السوابق» تطابق الكلمة أيضًا ما اتصل بها من «و ف ب ل ك ال»، ومن ذلك «لل» في «للناس» و«لله».</li>
+      </ul>
+      <p>وأسماء القراء والرواة الملوّنة تُستخرج آليًّا من قائمة لكل متن، وتُترك الأسماء الملتبسة عمدًا، مثل «خلف» لأنها تأتي غالبًا بمعنى «خُلْف»، و«علي» لأنها تلتبس بـ«على».</p>
+    </section>
+
+    <section id="mutashabih">
+      <h2 class="section-title">كيف يُحسب المتشابه</h2>
+      <p>يُعدّ البيتان متشابهين إذا اشتركا في <b>كلمتين متتاليتين أو أكثر</b> بعد التسوية السابقة. وتتقدم في الترتيب العبارات النادرة على الشائعة: الاشتراك في «يُؤَدِّهْ مَعْ نُوَلِّهْ» أدل من الاشتراك في «مِنْ بَعْدِ».</p>
+      <p>ومن «قارن مع» تقارن بمتن آخر: إما بيتًا واحدًا بأبيات المتن الآخر، أو المتنين كاملين فتظهر أزواج الأبيات المتشابهة بينهما، الأقرب أولًا. بين الشاطبية والدرة مثلًا ١٥٣ زوجًا.</p>
+      <p>لا يلتقط هذا ما تقارب معناه واختلف لفظه، ولا ما فصلت بين كلماته كلمة أخرى. فهو أداة لتنبيه الحافظ، لا حكم في التشابه.</p>
+    </section>
+
+    <section id="trust">
+      <h2 class="section-title">الأمانة في النقل</h2>
+      <ul class="doc-list">
+        <li>لا يُصحَّح نص بيت ولا شرح يدويًّا. ما يُعرض هو ما في المصدر، ومواضع الشك مسجلة في تقارير ترافق البيانات.</li>
+        <li>نُسخ المصادر محفوظة كما نُزّلت ومثبّتة ببصمتها، فتُعاد البيانات منها ويظهر أي تغيّر فيها.</li>
+        <li>التقارير: فروق نسختي الشاطبية، وحدود الأبواب ومخالفاتها، وهفوات التشكيل في النص الرقمي، ونتائج ربط كل شرح بأبياته.</li>
+      </ul>
+      <p>إن وجدت خطأ في بيت فليُقابَل بطبعة محققة، ويُصحَّح في المصدر لا في التطبيق.</p>
+    </section>
+
+    <section id="limits">
+      <h2 class="section-title">حدود معروفة</h2>
+      <ul class="doc-list">
+        <li>الدرة بلا شرح حتى الآن.</li>
+        <li>حواشي الكتب غير موجودة في نص الشاملة، فعلامات مثل «(١)» في الشرح لا تحيل إلى شيء.</li>
+        <li>النصوص رقمية، وقد يقع فيها خطأ في الضبط أو اللفظ. المرجع هو الطبعات المحققة، لا هذا التطبيق.</li>
+      </ul>
+    </section>
+
+    <section id="rights">
+      <h2 class="section-title">الحقوق</h2>
+      <ul class="doc-list">
+        <li>المتون الثلاثة من التراث وفي الملك العام. حقوق التحقيق والضبط لأصحابها، والنقل عن المكتبة الشاملة.</li>
+        <li>الشرحان حقوقهما لأصحابها وناشريها. «الوافي» لمؤلف معاصر (ت ١٤٠٣هـ)، فهو محفوظ الحقوق، وإدراجه هنا للانتفاع الشخصي.</li>
+        <li>الخط: «أميري» (Amiri) برخصة SIL Open Font License.</li>
+      </ul>
+    </section>
+
+    <p class="doc-back"><a class="btn primary" href="index.html"><svg class="icon"><use href="#i-prev"/></svg>العودة إلى المتون</a></p>
+  </main>
+</body>
+</html>

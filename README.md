@@ -26,6 +26,8 @@ Reader names (نافع، ورش، ابن ذكوان…) are detected automatical
 
 The URL hash holds the state, so any view can be bookmarked or shared.
 
+`doc.html` (linked from the landing page and settings) explains the app to its users, in Arabic: what it does, where each matn and commentary comes from, how search and متشابه work, known limits and rights. Update it with the data.
+
 ## Adding a matn
 
 1. Put its verses in `data/<id>.js`: `(window.MATN_DATA = window.MATN_DATA || {})['<id>'] = [{number, bab, sadr, ajuz}, …];`

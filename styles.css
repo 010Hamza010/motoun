@@ -941,3 +941,46 @@ dialog.sheet[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------------------------ doc.html */
+
+.doc { padding-bottom: calc(40px + env(safe-area-inset-bottom)); line-height: 1.9; }
+.doc p { margin: 0 0 12px; }
+.doc a:not(.btn) { color: var(--crimson); text-underline-offset: 3px; }
+.doc a.icon-btn, .doc-page .appbar a.icon-btn { text-decoration: none; }
+.doc code { padding: 0 .3em; border-radius: 5px; background: var(--chip); font-size: .85em; direction: ltr; unicode-bidi: isolate; }
+.doc-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0 0;
+}
+.doc-toc a {
+  padding: 4px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink) !important;
+  font-size: .85rem;
+  text-decoration: none;
+}
+.doc-toc a:hover { border-color: var(--crimson); background: var(--crimson-soft); }
+.doc section { scroll-margin-top: 12px; }
+.doc-list { margin: 0 0 12px; padding-inline-start: 1.2em; }
+.doc-list li { margin-bottom: 4px; }
+.doc-card {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+}
+.doc-card h3 { margin: 0; font: 700 1.3rem/1.5 var(--verse-font); text-wrap: balance; }
+.doc-by { color: var(--ink-2); font-size: .9rem; }
+.doc-card dl { margin: 0; }
+.doc-card dt { margin-top: 8px; color: var(--crimson); font-weight: 700; font-size: .85rem; }
+.doc-card dd { margin: 0; font-size: .95rem; }
+.doc-back { margin-top: 28px; text-align: center; }
+.doc-back .btn { text-decoration: none; }
+.doc-link { display: block; margin-top: 18px; color: var(--crimson); text-align: center; text-underline-offset: 3px; }

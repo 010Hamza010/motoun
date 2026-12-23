@@ -5,6 +5,7 @@ const CACHE = 'moton-v3';
 const ASSETS = [
   './',
   'index.html',
+  'doc.html',
   'styles.css',
   'manifest.webmanifest',
   'icon.svg',

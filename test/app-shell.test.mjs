@@ -9,8 +9,8 @@ import { ROOT } from '../scripts/build-data.mjs';
 const read = (f) => readFileSync(path.join(ROOT, f), 'utf8');
 const swAssets = () => JSON.parse(read('sw.js').match(/const ASSETS = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"').replace(/,\s*\]/, ']'));
 
-test('the service worker caches every file the page and stylesheet load', () => {
-  const html = read('index.html');
+test('the service worker caches every file the pages and stylesheet load', () => {
+  const html = read('index.html') + read('doc.html');
   const refs = [
     ...[...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map((m) => m[1]),
     ...[...read('styles.css').matchAll(/url\("(?!data:)([^"]+)"\)/g)].map((m) => m[1]),
@@ -41,4 +41,20 @@ test('every ready matn has its data file cached for offline use', () => {
     assert.ok(swAssets().includes(m.data), `${m.data} missing from sw.js ASSETS`);
     if (m.sharh) assert.ok(swAssets().includes(m.sharh.data), `${m.sharh.data} missing from sw.js ASSETS`);
   }
+});
+
+test('the doc page is linked from the app and names every matn and commentary with its source', () => {
+  assert.match(read('index.html'), /href="doc.html"/);
+  const doc = read('doc.html');
+  assert.match(doc, /href="index.html"/);
+  const ctx = { window: {} };
+  vm.runInNewContext(read('data/moton.js'), ctx);
+  for (const m of ctx.window.MOTON) {
+    assert.ok(doc.includes(m.known), `${m.known} missing from doc.html`);
+    if (m.sharh) assert.ok(doc.includes(m.sharh.title), `${m.sharh.title} missing from doc.html`);
+  }
+  // Each Shamela book behind the data, as fetched in package.json.
+  const books = [...read('package.json').matchAll(/fetch-shamela\.mjs (\d+)/g)].map((x) => x[1]);
+  assert.equal(books.length, 4);
+  for (const b of books) assert.ok(doc.includes(`https://shamela.ws/book/${b}`), `Shamela book ${b} missing from doc.html`);
 });
