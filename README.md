@@ -2,13 +2,13 @@
 
 <img src="icons/icon-192.png" width="96" height="96" alt="">
 
-# المتون
+# مُتقِن · Mutqin
 
-**Search the moton of the qirāʾāt and compare their متشابه, offline.**
+**Master the moton of the qirāʾāt: search them and compare their متشابه, offline.**
 
 الشاطبية · الدرة · الطيبة, with الوافي and شرح ابن الناظم under each bayt
 
-[**Open the app →**](https://010hamza010.github.io/motoun/) &nbsp;·&nbsp; [About the sources (Arabic)](https://010hamza010.github.io/motoun/doc.html)
+[**Open the app →**](https://010hamza010.github.io/motoun/) &nbsp;·&nbsp; [▶ Watch the 1-minute demo](https://010hamza010.github.io/motoun/doc.html#demo) &nbsp;·&nbsp; [About the sources (Arabic)](https://010hamza010.github.io/motoun/doc.html)
 
 ![Offline](https://img.shields.io/badge/works-offline-1d5a8e)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-a3242c)
@@ -22,6 +22,8 @@
   <img src="docs/screenshots/search.jpg" width="230" alt="Search for «سما» ignoring tashkeel, with رموز in blue">
   <img src="docs/screenshots/compare.jpg" width="230" alt="متشابه between الشاطبية and الدرة: verse pairs with shared words highlighted">
 </p>
+
+<p align="center"><a href="docs/demo.mp4"><img src="docs/demo-poster.jpg" width="200" alt="Demo video (54 s): tap to play"></a><br><sub>▶ <a href="docs/demo.mp4">Demo video</a> (54 s, also on the <a href="https://010hamza010.github.io/motoun/doc.html#demo">doc page</a>)</sub></p>
 
 A static, mobile-first, right-to-left web app for people who memorize the
 manẓūmāt of the qirāʾāt and need to tell near-identical verses apart. No
@@ -101,7 +103,8 @@ npm test          # node --test: 110 tests, no packages to install
 | `npm run fetch:*` | Re-download a pinned source (`sources`, `durrah`, `tayyibah`, `wafi`, `nazim`) |
 
 ```
-index.html, doc.html    the app and its Arabic doc page
+index.html, doc.html    the app and its Arabic doc page (with the demo video)
+docs/                   README screenshots, demo.mp4 and its poster
 src/                    plain browser scripts (UMD, so tests load them too)
   app.js                UI, URL state, verse sheet
   search.js corpus.js normalize.js   search and Arabic normalization

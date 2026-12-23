@@ -208,9 +208,9 @@
     $('nav').hidden = landing;
     $('to-home').hidden = landing;
     document.documentElement.setAttribute('data-view', view);
-    $('brand-title').textContent = landing ? 'المتون' : matn.title;
+    $('brand-title').textContent = landing ? 'مُتقِن' : matn.title;
     $('brand-sub').textContent = landing ? 'البحث في المتون ومقارنة المتشابه' : `متن ${matn.known} · البحث والمتشابه`;
-    document.title = landing ? 'المتون · البحث والمتشابه' : `${matn.known} · المتون`;
+    document.title = landing ? 'مُتقِن · بحث المتون ومقارنة المتشابه' : `${matn.known} · مُتقِن`;
     if (landing) for (const t of TABS) $('panel-' + t).hidden = true;
   }
 

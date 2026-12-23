@@ -17,7 +17,8 @@ test('the service worker caches every file the pages and stylesheet load', () =>
   ];
   assert.ok(refs.length >= 10, 'expected script, link and stylesheet references');
   const assets = swAssets();
-  for (const ref of refs) assert.ok(assets.includes(ref), `${ref} missing from sw.js ASSETS`);
+  // The demo video (3.7 MB) is left out of the offline cache on purpose.
+  for (const ref of refs.filter((r) => !r.endsWith('.mp4'))) assert.ok(assets.includes(ref), `${ref} missing from sw.js ASSETS`);
   for (const a of assets) if (a !== './') assert.ok(existsSync(path.join(ROOT, a)), `${a} does not exist`);
 });
 

@@ -6,6 +6,7 @@ const ASSETS = [
   './',
   'index.html',
   'doc.html',
+  'docs/demo-poster.jpg',
   'styles.css',
   'manifest.webmanifest',
   'icon.svg',
