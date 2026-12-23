@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed for Android's maskable crop: the star sits well inside the
+       safe zone (a circle of radius 205 around the centre). -->
+  <rect width="512" height="512" fill="#f7f0de"/>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#a3242c" stroke-width="8"/>
+  <g transform="translate(256 256) scale(.78) translate(-256 -256)">
+    <g fill="none" stroke="#1d1a15" stroke-width="20" stroke-linejoin="round">
+      <rect x="156" y="156" width="200" height="200"/>
+      <rect x="156" y="156" width="200" height="200" transform="rotate(45 256 256)"/>
+    </g>
+    <path d="M256 214 284 256 256 298 228 256Z" fill="#a3242c"/>
+  </g>
+</svg>

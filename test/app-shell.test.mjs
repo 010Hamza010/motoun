@@ -24,7 +24,19 @@ test('the service worker caches every file the pages and stylesheet load', () =>
 test('the manifest is valid and its icon exists', () => {
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.equal(manifest.dir, 'rtl');
-  for (const icon of manifest.icons) assert.ok(existsSync(path.join(ROOT, icon.src)));
+  for (const icon of manifest.icons) {
+    assert.ok(existsSync(path.join(ROOT, icon.src)), `${icon.src} missing`);
+    assert.ok(swAssets().includes(icon.src), `${icon.src} missing from sw.js ASSETS`);
+  }
+  // Installable: PNGs of 192 and 512 px, and a maskable one for Android's crop.
+  const png = manifest.icons.filter((i) => i.type === 'image/png');
+  for (const size of ['192x192', '512x512']) assert.ok(png.some((i) => i.sizes === size && i.purpose.includes('any')), `no ${size} PNG icon`);
+  assert.ok(png.some((i) => i.purpose.includes('maskable')), 'no maskable icon');
+  // Each PNG really has the size it claims.
+  for (const i of png) {
+    const b = readFileSync(path.join(ROOT, i.src));
+    assert.equal(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, i.sizes, i.src);
+  }
 });
 
 test('browser scripts parse', () => {
