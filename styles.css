@@ -30,6 +30,7 @@
   --orn-line: #8e9088;
   --hl: #f3d98b;
   --hl-ink: #1d1a15;
+  --ramz: #1d5a8e;
   --shadow: 0 1px 2px rgb(60 40 10 / 6%), 0 6px 20px rgb(60 40 10 / 7%);
   --verse-size: 1.4rem;
   --verse-font: "Amiri", "Noto Naskh Arabic", "Traditional Arabic", "Geeza Pro", serif;
@@ -61,6 +62,7 @@
     --orn-line: #6f6a5f;
     --hl: #6d5418;
     --hl-ink: #fff4d4;
+    --ramz: #b4dbf7;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 30%);
     color-scheme: dark;
   }
@@ -79,6 +81,7 @@
   --orn-line: #6f6a5f;
   --hl: #6d5418;
   --hl-ink: #fff4d4;
+  --ramz: #b4dbf7;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 30%);
   color-scheme: dark;
 }
@@ -645,6 +648,12 @@ mark {
 }
 .qari { color: var(--crimson); }
 :root[data-qari="off"] .qari { color: inherit; }
+/* رموز: a deep blue, apart from the readers' crimson, as some colored
+   editions print them. */
+.ramz { color: var(--ramz); font-weight: 700; }
+mark.ramz { color: var(--ramz); }
+:root[data-ramz="off"] .ramz { color: inherit; font-weight: inherit; }
+.setting-note { display: block; color: var(--ink-2); font-weight: 400; font-size: .75rem; }
 
 .more {
   display: block;

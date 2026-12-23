@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { ROOT } from '../scripts/build-data.mjs';
 
 // The matn data file is preloaded, so opening it is synchronous here.
-const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/shatibiyyah-wafi.js', 'data/tayyibah.js', 'data/tayyibah-nazim.js', 'data/durrah.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/store.js', 'src/app.js'];
+const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/shatibiyyah-wafi.js', 'data/tayyibah.js', 'data/tayyibah-nazim.js', 'data/durrah.js', 'data/shatibiyyah-rumuz.js', 'data/tayyibah-rumuz.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/store.js', 'src/app.js'];
 
 class El {
   constructor(props) {
@@ -414,6 +414,27 @@ test('the landing page offers to resume, and a matn reopens on its last bab', ()
   const btn = { dataset: { open: 'read' } };
   $2('moton').fire('click', { target: { closest: (sel) => (sel === '.matn-card.ready' ? card : sel === '[data-open]' ? btn : null) } });
   assert.match(loc2.hash, /m=tayyibah&tab=read&rb=5/);
+});
+
+test('رموز are colored where a source marks them, and can be turned off', () => {
+  const { $, root } = boot('#m=tayyibah&tab=read&rb=2');
+  const html = $('read-verses').innerHTML;
+  // 107: «بِي نَصَفْ * دُمْ ثِقْ رَجا … فَشَا», as Ibn al-Nazim marks them.
+  assert.match(html, /<span class="ramz">بِ<\/span>ي <span class="ramz">نَ<\/span>صَفْ/);
+  assert.match(html, /<span class="ramz">فَ<\/span>شَا/);
+  // In a search match the ramz keeps its color.
+  const { $: $s } = boot('#m=tayyibah&mode=phrase&q=' + encodeURIComponent('ضم حق'));
+  assert.match($s('search-results').innerHTML, /<mark class="ramz">حَقْ<\/mark>/);
+  // In the verse sheet, inside the word buttons.
+  const { $: $d } = boot('#m=tayyibah&v=107');
+  assert.match($d('dialog-verses').innerHTML, /<button type="button" class="w" data-i="\d+" aria-pressed="false"><span class="ramz">بِ<\/span>ي<\/button>/);
+  // The Durrah has no marked source: nothing colored.
+  assert.doesNotMatch(boot('#m=durrah&tab=read&rb=3').$('read-verses').innerHTML, /class="ramz"/);
+  // Settings switch.
+  assert.equal(root.attrs['data-ramz'], 'on');
+  $('ramz').checked = false;
+  $('ramz').fire('change');
+  assert.equal(root.attrs['data-ramz'], 'off');
 });
 
 test('settings change text size, theme and reader colors', () => {

@@ -10,6 +10,9 @@
  * sharh (optional): {title, author, data} of a commentary, built by
  * scripts/build-sharh.mjs; its data file must be cached in sw.js too.
  *
+ * rumuz (optional): {data, source} of the رموز to color, built by
+ * scripts/build-rumuz.mjs from a source that marks them; cached in sw.js too.
+ *
  * readers: names shown in crimson (normalized: no tashkeel, ة written ه).
  * `single` words, or `pairs` of [first words, allowed second words]. */
 window.MOTON = [
@@ -26,6 +29,8 @@ window.MOTON = [
     babs: 77,
     // Commentary shown under each bayt; loaded the first time it is shown.
     sharh: { title: 'الوافي في شرح الشاطبية', author: 'عبد الفتاح القاضي', data: 'data/shatibiyyah-wafi.js' },
+    // Tagged in 662 verses by ibra700m/Shatibiyyah; the rest stay uncolored.
+    rumuz: { data: 'data/shatibiyyah-rumuz.js', source: 'ibra700m/Shatibiyyah' },
     // The seven readers and their rawis. Left out on purpose: خلف (in the poem
     // mostly خُلْف, "disagreement") and علي (the same as على once ى = ي).
     readers: {
@@ -80,6 +85,8 @@ window.MOTON = [
     verses: 1015,
     babs: 64,
     sharh: { title: 'شرح طيبة النشر', author: 'ابن الناظم', data: 'data/tayyibah-nazim.js' },
+    // As Ibn al-Nazim's commentary prints them, in parentheses.
+    rumuz: { data: 'data/tayyibah-rumuz.js', source: 'شرح ابن الناظم' },
     // The ten readers and their rawis. Left out on purpose: خلف (mostly خُلْف,
     // "disagreement"), روح (would also color الرُّوح in the farsh), and يعقوب
     // and إسحاق (also Quranic words discussed in the farsh).

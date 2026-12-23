@@ -7,6 +7,7 @@
     "fetch:sources": "node scripts/build-data.mjs --fetch",
     "build:shamela": "node scripts/build-shamela.mjs",
     "build:sharh": "node scripts/build-sharh.mjs",
+    "build:rumuz": "node scripts/build-rumuz.mjs",
     "fetch:wafi": "node scripts/fetch-shamela.mjs 38075 sources/wafi.shamela.txt",
     "fetch:nazim": "node scripts/fetch-shamela.mjs 29596 sources/ibn-alnazim.shamela.txt",
     "fetch:tayyibah": "node scripts/fetch-shamela.mjs 7795 sources/tayyibah.shamela.txt",

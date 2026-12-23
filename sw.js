@@ -17,6 +17,8 @@ const ASSETS = [
   'data/tayyibah.js',
   'data/tayyibah-nazim.js',
   'data/durrah.js',
+  'data/shatibiyyah-rumuz.js',
+  'data/tayyibah-rumuz.js',
   'src/normalize.js',
   'src/corpus.js',
   'src/search.js',

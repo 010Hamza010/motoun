@@ -17,6 +17,7 @@
   let loading = null; // id of a matn whose data file is being fetched
   let sharh = null; // the open matn's commentary {title, author, notes: [[paragraphs] per verse], group}
   let sharhLoading = false;
+  let rumuz = null; // the open matn's رموز: [[half, s, e], …] per verse, null where no source covers it
   const others = new Map(); // other moton opened for comparison: id -> {entry, corpus, readers, cache, index}
   const otherLoading = new Set();
   const crossCache = new Map(); // 'a|b' -> crossPairs(a, b)
@@ -84,7 +85,7 @@
   // ------------------------------------------------------------ preferences
 
   function loadPrefs() {
-    const p = { size: 'm', theme: 'auto', qari: true, sharh: false };
+    const p = { size: 'm', theme: 'auto', qari: true, ramz: true, sharh: false };
     try {
       Object.assign(p, JSON.parse(localStorage.getItem(PREFS_KEY)) || {});
     } catch (e) { /* private mode or blocked storage: keep defaults */ }
@@ -95,6 +96,7 @@
     const root = document.documentElement;
     root.setAttribute('data-size', prefs.size);
     root.setAttribute('data-qari', prefs.qari ? 'on' : 'off');
+    root.setAttribute('data-ramz', prefs.ramz ? 'on' : 'off');
     if (prefs.theme === 'auto') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', prefs.theme);
     // Browser/status bar color: follow the chosen theme, or each meta's media query on auto.
@@ -105,6 +107,7 @@
     for (const r of all('input[name=size]')) r.checked = r.value === prefs.size;
     for (const r of all('input[name=theme]')) r.checked = r.value === prefs.theme;
     $('qari').checked = prefs.qari;
+    $('ramz').checked = prefs.ramz;
     $('read-sharh').checked = prefs.sharh;
   }
 
@@ -277,6 +280,33 @@
     });
   }
 
+  // The رموز are a small separate file, fetched with the matn; verses show
+  // uncolored until it arrives.
+  let rumuzLoading = false;
+  function ensureRumuz() {
+    if (rumuz || rumuzLoading || !matn.rumuz) return;
+    rumuzLoading = true;
+    const id = matn.id;
+    loadScript(matn.rumuz.data, () => {
+      rumuzLoading = false;
+      if (!matn || matn.id !== id || !(window.MATN_RUMUZ && window.MATN_RUMUZ[id])) return;
+      rumuz = window.MATN_RUMUZ[id];
+      for (const k of Object.keys(drawn)) if (k !== 'landing') delete drawn[k];
+      render();
+      if (context) drawDialog();
+    }, () => {
+      rumuzLoading = false;
+    });
+  }
+
+  // Ranges of a verse's رموز in one half; a verse of another matn uses that
+  // matn's رموز if they are already loaded.
+  function ramzRanges(v, half, other) {
+    const list = other ? (window.MATN_RUMUZ || {})[other.entry.id] : rumuz;
+    const r = list && list[v.index];
+    return r ? r.filter((x) => x[0] === half).map((x) => ({ half, s: x[1], e: x[2] })) : [];
+  }
+
   // A commentary often explains several verses together, after the last one:
   // group[i] = {from, to} (0-based) of the verses sharing verse i's commentary.
   // notes[i] is [] for such a verse, and null when the book does not quote it.
@@ -308,6 +338,8 @@
     matn = entry;
     corpus = C.buildCorpus(data);
     sharh = useSharh(window.MATN_SHARH && window.MATN_SHARH[entry.id]);
+    rumuz = (window.MATN_RUMUZ && window.MATN_RUMUZ[entry.id]) || null;
+    ensureRumuz();
     $('read-sharh-switch').hidden = !entry.sharh;
     readers = R.createReaders(entry.readers);
     ngrams = null;
@@ -415,11 +447,13 @@
     const layers = [
       { cls: 'hl', ranges: ranges.filter((r) => r.half === half) },
       { cls: 'qari', ranges: readerRanges(v, other).filter((r) => r.half === half) },
+      { cls: 'ramz', ranges: ramzRanges(v, half, other) },
     ];
     return S.segments(v.halves[half], layers).map((seg) => {
       const text = esc(seg.text);
-      if (seg.cls.includes('hl')) return `<mark${seg.cls.includes('qari') ? ' class="qari"' : ''}>${text}</mark>`;
-      return seg.cls.length ? `<span class="qari">${text}</span>` : text;
+      const cls = seg.cls.filter((c) => c !== 'hl').join(' ');
+      if (seg.cls.includes('hl')) return `<mark${cls ? ` class="${cls}"` : ''}>${text}</mark>`;
+      return cls ? `<span class="${cls}">${text}</span>` : text;
     }).join('');
   }
 
@@ -672,11 +706,15 @@
   // Half-verse with each word as a toggle button for selecting words to search.
   function tappableHtml(v, half, readerWords) {
     const text = v.halves[half];
+    const ramz = ramzRanges(v, half);
     let out = '';
     let pos = 0;
     v.words.forEach((w, i) => {
       if (w.half !== half) return;
-      const word = esc(text.slice(w.s, w.e));
+      // The word, with its ramz letters colored inside the button.
+      const inWord = ramz.filter((r) => r.s < w.e && r.e > w.s).map((r) => ({ s: r.s - w.s, e: r.e - w.s }));
+      const word = S.segments(text.slice(w.s, w.e), [{ cls: 'ramz', ranges: inWord }])
+        .map((seg) => (seg.cls.length ? `<span class="ramz">${esc(seg.text)}</span>` : esc(seg.text))).join('');
       const sel = !!selection && selection.verse === v.index && selection.words.has(i);
       const cls = 'w' + (readerWords.has(i) ? ' qari' : '') + (sel ? ' sel' : '');
       out += esc(text.slice(pos, w.s)) + `<button type="button" class="${cls}" data-i="${i}" aria-pressed="${sel}">${word}</button>`;
@@ -1054,6 +1092,7 @@
   for (const r of all('input[name=size]')) r.addEventListener('change', () => setPref('size', r.value));
   for (const r of all('input[name=theme]')) r.addEventListener('change', () => setPref('theme', r.value));
   $('qari').addEventListener('change', (e) => setPref('qari', e.target.checked));
+  $('ramz').addEventListener('change', (e) => setPref('ramz', e.target.checked));
   $('read-sharh').addEventListener('change', (e) => {
     setPref('sharh', e.target.checked);
     render();

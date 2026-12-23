@@ -37,6 +37,7 @@ const PAIRS = [
   ['ink-2', 'paper'], ['ink-2', 'sheet'], ['ink-2', 'chip'],
   ['crimson', 'paper'], ['crimson', 'sheet'], ['crimson', 'crimson-soft'],
   ['hl-ink', 'hl'],
+  ['ramz', 'paper'], ['ramz', 'sheet'], ['ramz', 'hl'], // رموز, also inside a search match
   ['sheet', 'crimson'], // primary button
   ['paper', 'ink'], // toast
 ];

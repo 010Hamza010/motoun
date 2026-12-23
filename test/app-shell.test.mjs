@@ -40,6 +40,7 @@ test('every ready matn has its data file cached for offline use', () => {
   for (const m of ready) {
     assert.ok(swAssets().includes(m.data), `${m.data} missing from sw.js ASSETS`);
     if (m.sharh) assert.ok(swAssets().includes(m.sharh.data), `${m.sharh.data} missing from sw.js ASSETS`);
+    if (m.rumuz) assert.ok(swAssets().includes(m.rumuz.data), `${m.rumuz.data} missing from sw.js ASSETS`);
   }
 });
 

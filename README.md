@@ -24,6 +24,8 @@ Commentaries: الشاطبية has الوافي في شرح الشاطبية (ع
 
 Stored in this browser (`src/store.js`, localStorage): `moton-prefs` (display settings), `moton-resume` (last matn, and per matn the last tab and bab: the landing page offers «تابع من حيث توقفت», and a matn reopens on its last bab), `moton-saved-v1` (saved verses and notes). Storage can be cleared, so the doc page and the المحفوظ tab point to export.
 
+رموز (the letters and words that stand for readers) are colored blue, only where a source marks them (`npm run build:rumuz` → `data/<matn>-rumuz.js` + report): الطيبة from Ibn al-Nazim's quotations, which put each ramz in parentheses (المقدمة left out, and a checked list of parenthesized non-rumuz words unmarked); الشاطبية from [ibra700m/Shatibiyyah](https://github.com/ibra700m/Shatibiyyah) (pinned in `sources/`, tagged in 662 of 1173 verses, no license stated); الدرة none. Marks are carried to our text by aligning the verses letter by letter; a letter is kept only when a neighbour aligns too. Settings can turn the color off.
+
 Tap any verse for a sheet with the verses around it: step to the previous/next verse, copy it, open its similar verses, or tap a word to see all its occurrences.
 
 Reader names (نافع، ورش، ابن ذكوان…) are detected automatically in `src/readers.js`; خلف and علي are skipped as ambiguous (خُلْف, على).
