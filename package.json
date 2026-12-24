@@ -11,6 +11,7 @@
     "fetch:wafi": "node scripts/fetch-shamela.mjs 38075 sources/wafi.shamela.txt",
     "fetch:nazim": "node scripts/fetch-shamela.mjs 29596 sources/ibn-alnazim.shamela.txt",
     "fetch:shatibiyyah": "node scripts/fetch-shamela.mjs 7754 sources/shatibiyyah.shamela.txt",
+    "fetch:idah": "python3 scripts/fetch-ketabonline.py 102713 sources/ketabonline-102713 && node scripts/extract-ketabonline.mjs sources/ketabonline-102713 sources/durrah-idah.ketabonline.txt",
     "fetch:tayyibah": "node scripts/fetch-shamela.mjs 7795 sources/tayyibah.shamela.txt",
     "fetch:durrah": "node scripts/fetch-shamela.mjs 7749 sources/durrah.shamela.txt",
     "test": "node --test",

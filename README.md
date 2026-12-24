@@ -6,7 +6,7 @@
 
 **Master the moton of the qirāʾāt: search them and compare their متشابه, offline.**
 
-الشاطبية · الدرة · الطيبة, with الوافي and شرح ابن الناظم under each bayt
+الشاطبية · الدرة · الطيبة, with الوافي, الإيضاح and شرح ابن الناظم under each bayt
 
 [**Open the app →**](https://010hamza010.github.io/motoun/) &nbsp;·&nbsp; [▶ Watch the 1-minute demo](https://010hamza010.github.io/motoun/doc.html#demo) &nbsp;·&nbsp; [About the sources (Arabic)](https://010hamza010.github.io/motoun/doc.html)
 
@@ -78,13 +78,14 @@ replaced where Shamela differs from two independent copies that agree.
 | **طيبة النشر**: 1015 verses, 64 babs | [Shamela 7795](https://shamela.ws/book/7795), ed. محمد تميم الزعبي | Two bab headings put back in order; [report](data/tayyibah-report.md). |
 | **الوافي** (عبد الفتاح القاضي) | [Shamela 38075](https://shamela.ws/book/38075) | Matched by verse number: 1173 / 1173; [report](data/shatibiyyah-wafi-report.md). |
 | **شرح ابن الناظم** | [Shamela 29596](https://shamela.ws/book/29596) | Verses unnumbered, matched by text: 1013 / 1015; [report](data/tayyibah-nazim-report.md). |
+| **الإيضاح لمتن الدرة** (عبد الفتاح القاضي) | [ketabonline 102713](https://ketabonline.com/ar/books/102713) | Pages saved by `scripts/fetch-ketabonline.py`, text by `scripts/extract-ketabonline.mjs` (page footnotes, by the editor and the digital copy's preparer, left out). Matched by verse number: 241 / 241; [report](data/durrah-idah-report.md). |
+| **رموز** of الدرة | الإيضاح's quotations, each ramz in parentheses | 216 verses (المقدمة left out), one letter per ramz; [report](data/durrah-rumuz-report.md). |
 | **رموز** of الطيبة | Ibn al-Nazim's quotations, which put each ramz in parentheses | 727 verses (المقدمة left out); [report](data/tayyibah-rumuz-report.md). |
 | **رموز** of الشاطبية | [ibra700m/Shatibiyyah](https://github.com/ibra700m/Shatibiyyah) | Tagged in 662 of 1173 verses; the rest stay uncolored; [report](data/shatibiyyah-rumuz-report.md). |
 
 A ramz is colored only where a source marks it; nothing is guessed. Marks are
 carried onto our text by aligning the two editions letter by letter, and a
-letter is kept only when its neighbour aligns too. الدرة has no marked source
-yet, so its رموز are not colored.
+letter is kept only when its neighbour aligns too.
 
 The in-app [doc page](https://010hamza010.github.io/motoun/doc.html) explains all of this in Arabic for readers.
 
@@ -101,7 +102,7 @@ npm test          # node --test: 114 tests, no packages to install
 | `npm run build:data` | `data/diff-report.md`: the Shatibiyya against the two GitHub copies |
 | `npm run build:sharh` | The commentaries, one file per matn, attached verse by verse |
 | `npm run build:rumuz` | The رموز ranges to color, from the marked sources |
-| `npm run fetch:*` | Re-download a pinned source (`shatibiyyah`, `durrah`, `tayyibah`, `wafi`, `nazim`, and `sources` for the GitHub copies) |
+| `npm run fetch:*` | Re-download a pinned source (`shatibiyyah`, `durrah`, `tayyibah`, `wafi`, `nazim`, and `idah`, and `sources` for the GitHub copies) |
 
 ```
 index.html, doc.html    the app and its Arabic doc page (with the demo video)
@@ -137,6 +138,6 @@ data erases them, so export saved verses from the المحفوظ tab now and the
 
 - The three moton are classical texts in the public domain. Editions and
   digital transcriptions belong to their editors and to [al-Maktaba al-Shamela](https://shamela.ws).
-- **الوافي** is by a modern author (d. 1403 AH) and is under copyright. It is included here for personal study.
+- **الوافي** and **الإيضاح** are by a modern author (d. 1403 AH) and are under copyright. They are included here for personal study.
 - The GitHub sources ([LamisIbraheem](https://github.com/LamisIbraheem/shatibiyyah), [Elghamry-Apps](https://github.com/Elghamry-Apps/mutashabihat), [ibra700m](https://github.com/ibra700m/Shatibiyyah)) state no license. Check with their authors before any public or commercial reuse.
 - Font: [Amiri](https://github.com/aliftype/amiri), SIL Open Font License (`fonts/OFL.txt`).

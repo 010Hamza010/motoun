@@ -56,6 +56,20 @@ export const RUMUZ = {
       995: ['الفاء'],
     },
   },
+  durrah: {
+    kind: 'parens',
+    sharh: 'idah',
+    label: 'الإيضاح لمتن الدرة لعبد الفتاح القاضي',
+    url: 'https://ketabonline.com/ar/books/102713',
+    note: 'the verses as quoted in the commentary, each ramz in parentheses («(حُـ) ـزْ (فُـ) ـزْ»)',
+    // The introduction (verses 1–9) names the readers and their rumuz.
+    from: 10,
+    // Every ramz of the Durrah is one letter; parentheses that take in more
+    // («(أُدْ)» 195، «(فُصِّـ) ـلاَ» 206) mark only their first letter.
+    single: true,
+    // The poem's name and its date by abjad, not rumuz.
+    unmark: { 235: ['الدره', 'اضاحجي'] },
+  },
 };
 
 const LETTER = /[ء-غف-يٱ-ۓ]/;
@@ -66,17 +80,22 @@ const fold = (c) => normalizeWithMap(c).text;
 const letters = (s) => [...s].map(fold).filter((c) => c.length === 1 && LETTER.test(c));
 
 // A quotation with its rumuz in parentheses → [{c, m}] letters, m = marked.
-// Words listed in `unmark` (normalized) stay unmarked inside parentheses. An
+// Words listed in `unmark` (normalized) stay unmarked inside parentheses;
+// with `single`, only the first letter inside each pair is marked. An
 // unbalanced «)» (a slip in the digital text) is ignored.
-export function parenStream(text, unmark = []) {
+export function parenStream(text, unmark = [], { single = false } = {}) {
   const skip = new Set(unmark);
   const out = [];
   for (const part of text.split(/(\([^()]*\))/)) {
     const inside = /^\(.*\)$/.test(part);
+    let first = true;
     for (const word of part.replace(/[()]/g, ' ').split(/\s+/)) {
       const ls = letters(word);
       const m = inside && !skip.has(ls.join(''));
-      for (const c of ls) out.push({ c, m });
+      for (const c of ls) {
+        out.push({ c, m: m && (!single || first) });
+        if (m) first = false;
+      }
     }
   }
   return out;
@@ -184,8 +203,8 @@ function readPinned(S) {
 function streams(id, verses) {
   const S = RUMUZ[id];
   if (S.kind === 'parens') {
-    const { quoted } = parseSharh(readSharhSource(S.sharh), verses, SHARHS[S.sharh].match);
-    return quoted.map((parts, i) => (parts.length && i + 1 >= S.from ? parenStream(parts.join(' '), S.unmark[i + 1]) : null));
+    const { quoted } = parseSharh(readSharhSource(S.sharh), verses, SHARHS[S.sharh].match, SHARHS[S.sharh]);
+    return quoted.map((parts, i) => (parts.length && i + 1 >= S.from ? parenStream(parts.join(' '), S.unmark[i + 1], S) : null));
   }
   const src = JSON.parse(readPinned(S));
   if (src.verses.length !== verses.length) throw new Error(`${S.file}: ${src.verses.length} verses, expected ${verses.length}`);
@@ -227,7 +246,8 @@ export function build(id) {
     '## Checks',
     '',
     ...(S.from ? [`- Left out: verses before ${S.from} (المقدمة: its parentheses hold names and letter groups, not codes).`] : []),
-    ...(S.unmark ? [`- Parenthesized words checked and left uncolored as not rumuz: ${Object.entries(S.unmark).map(([n, w]) => `${n} (${w.join('، ')})`).join('; ')}.`] : []),
+    ...(S.single ? ['- One letter per ramz: parentheses that take in more mark only their first letter.'] : []),
+    ...(S.unmark && Object.keys(S.unmark).length ? [`- Parenthesized words checked and left uncolored as not rumuz: ${Object.entries(S.unmark).map(([n, w]) => `${n} (${w.join('، ')})`).join('; ')}.`] : []),
     `- Verses the source covers: ${out.filter(Boolean).length} of ${verses.length}; with at least one ramz: ${withMarks}.`,
     `- Marked letters placed on our text: ${kept} of ${marked} (${((kept / Math.max(1, marked)) * 100).toFixed(1)}%).`,
     `- Not placed (the editions differ there, or the source slipped): ${lostIn.length ? lostIn.join(', ') : 'none'}.`,

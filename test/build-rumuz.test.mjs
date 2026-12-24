@@ -19,6 +19,13 @@ test('parentheses mark letters and words; listed words and stray brackets do not
   assert.equal(marked(parenStream('والخلف غ) ر')), 'والخلفغر');
 });
 
+test('one letter per ramz (the Durrah): wider parentheses mark only their first letter', () => {
+  // «(أُدْ)» 195, «(فُصِّـ) ـلاَ» 206; split ramz words «(حُـ) ـزْ» as usual.
+  assert.equal(marked(parenStream('كالبصر (أُدْ) وكالـ', [], { single: true })), 'كالبصر[ا]دوكال');
+  assert.equal(marked(parenStream('الرفع (فُصِّـ) ـلاَ و(حُـ) ـزْ', [], { single: true })), 'الرفع[ف]صلاو[ح]ز');
+  assert.equal(marked(parenStream('نظام (الدُّرَّةِ) احسب', ['الدره'], { single: true })), 'نظامالدرهاحسب');
+});
+
 test('tagged words mark their `h` part after an unmarked prefix', () => {
   const s = taggedStream([
     { t: 'وَحَقٌّ', k: 'W', p: 'وَ', h: 'حَقٌّ' },
@@ -61,4 +68,18 @@ test('the Tayyibah leaves out المقدمة and the checked non-rumuz words', (
   // 928: «ويعملون» is a Quran word in parentheses; «(ث) ر» and «(د) ر» are rumuz.
   assert.equal(show(v[927], out[927]).includes('[وَيَعْمَلُونَ]'), false);
   assert.match(show(v[927], out[927]), /\[ثَ?\]/);
+});
+
+test('the Durrah: رموز from الإيضاح, from verse 10, one letter each', () => {
+  const { out } = build('durrah');
+  assert.equal(out.length, 241);
+  assert.ok(out.slice(0, 9).every((r) => r === null)); // المقدمة
+  assert.equal(out.filter((r) => r && r.length).length, 216);
+  const verses = JSON.parse(readFileSync(path.join(ROOT, 'data', 'durrah.json'), 'utf8'));
+  // 10: «… (أَ) ئِمَّةٌ * وَمَالِكِ (حُـ) ـزْ (فُـ) ـزْ وَالصِّرَاطَ (فِـ) ـهَ اسْجَلاَ».
+  assert.match(show(verses[9], out[9]), /\[أَ\]ئِمَّةٌ \* وَمَالِكِ \[حُ\]زْ \[فُ\]زْ/);
+  // Every range is a single letter (with its marks).
+  for (const [i, r] of out.entries()) {
+    for (const [h, a, b] of r || []) assert.equal([...[verses[i].sadr, verses[i].ajuz][h].slice(a, b)].filter((c) => /[ء-ي]/.test(c)).length, 1, `verse ${i + 1}`);
+  }
 });

@@ -4,3 +4,6 @@ node_modules/
 .DS_Store
 # Local copies of the demo video for sharing (WhatsApp; 9:16 for Facebook).
 motoun-demo*.mp4
+# Raw reader pages saved by scripts/fetch-ketabonline.py (hundreds of MB); the
+# extracted text next to them is what is pinned and committed.
+sources/ketabonline-*/

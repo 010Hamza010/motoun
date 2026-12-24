@@ -57,6 +57,9 @@ window.MOTON = [
     data: 'data/durrah.js',
     verses: 241,
     babs: 37,
+    sharh: { title: 'الإيضاح لمتن الدرة', author: 'عبد الفتاح القاضي', data: 'data/durrah-idah.js' },
+    // Marked in parentheses in الإيضاح's quotations (verses 10–241).
+    rumuz: { data: 'data/durrah-rumuz.js', source: 'الإيضاح لمتن الدرة' },
     // أبو جعفر، يعقوب، خلف العاشر and their rawis, plus the base readers the
     // poem compares with («كحفص»، «كقالون»). Left out on purpose: روح (verse
     // 214 «فروح» is the Quranic word), يعقوب and إسحاق (هود), خلف (خُلْف).

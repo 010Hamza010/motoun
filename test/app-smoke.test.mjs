@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { ROOT } from '../scripts/build-data.mjs';
 
 // The matn data file is preloaded, so opening it is synchronous here.
-const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/shatibiyyah-wafi.js', 'data/tayyibah.js', 'data/tayyibah-nazim.js', 'data/durrah.js', 'data/shatibiyyah-rumuz.js', 'data/tayyibah-rumuz.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/store.js', 'src/app.js'];
+const SCRIPTS = ['data/moton.js', 'data/shatibiyyah.js', 'data/shatibiyyah-wafi.js', 'data/tayyibah.js', 'data/tayyibah-nazim.js', 'data/durrah.js', 'data/durrah-idah.js', 'data/shatibiyyah-rumuz.js', 'data/tayyibah-rumuz.js', 'data/durrah-rumuz.js', 'src/normalize.js', 'src/corpus.js', 'src/search.js', 'src/mutashabih.js', 'src/readers.js', 'src/store.js', 'src/app.js'];
 
 class El {
   constructor(props) {
@@ -359,13 +359,18 @@ test('the verse sheet shows الوافي for the verse, or for the group it is e
   // Verses 15–17 are explained together after 17.
   const { $: $2 } = boot('#m=shatibiyyah&v=15');
   assert.equal($2('sheet-sharh-title').textContent, 'الوافي في شرح الشاطبية · الأبيات ١٥–١٧');
-  // The Tayyibah has its own commentary; the Durrah has none yet.
+  // The Tayyibah and the Durrah have their own commentaries.
   const { $: $3 } = boot('#m=tayyibah&v=162');
   assert.equal($3('sheet-sharh-title').textContent, 'شرح طيبة النشر · البيت ١٦٢');
   assert.match($3('sheet-sharh-body').innerHTML, /^<p>حرف المد هو الألف/);
   const { $: $4 } = boot('#m=tayyibah&v=54');
   assert.match($4('sheet-sharh-body').innerHTML, /لم يُشرح هذا البيت في الكتاب/);
-  assert.equal(boot('#m=durrah&v=1').$('sheet-sharh').hidden, true);
+  // الإيضاح explains 10–12 together (from ketabonline, footnotes left out).
+  const { $: $5 } = boot('#m=durrah&v=10');
+  assert.equal($5('sheet-sharh-title').textContent, 'الإيضاح لمتن الدرة · الأبيات ١٠–١٢');
+  const bare = (h) => h.replace(/[\u064B-\u0652]/g, '');
+  assert.match(bare($5('sheet-sharh-body').innerHTML), /^<p>ترك الناظم باب الاستعاذة/);
+  assert.match(bare($5('sheet-sharh-body').innerHTML), /<p>\[ باب البسملة \]<\/p>/); // a heading inside it
 });
 
 test('المتن can show the commentary under each bayt, once per explained group', () => {
@@ -379,7 +384,7 @@ test('المتن can show the commentary under each bayt, once per explained gro
   assert.ok(groups > 30 && groups < 94, `${groups} commentaries for 94 verses`);
   assert.match(html, /<summary>شرح الأبيات ١٥–١٧<\/summary>/);
   assert.equal(boot('#m=tayyibah&tab=read').$('read-sharh-switch').hidden, false);
-  assert.equal(boot('#m=durrah&tab=read').$('read-sharh-switch').hidden, true);
+  assert.equal(boot('#m=durrah&tab=read').$('read-sharh-switch').hidden, false);
 });
 
 test('a verse can be saved from its sheet with a note, and listed in المحفوظ', () => {
@@ -451,8 +456,11 @@ test('رموز are colored where a source marks them, and can be turned off', ()
   // In the verse sheet, inside the word buttons.
   const { $: $d } = boot('#m=tayyibah&v=107');
   assert.match($d('dialog-verses').innerHTML, /<button type="button" class="w" data-i="\d+" aria-pressed="false"><span class="ramz">بِ<\/span>ي<\/button>/);
-  // The Durrah has no marked source: nothing colored.
-  assert.doesNotMatch(boot('#m=durrah&tab=read&rb=3').$('read-verses').innerHTML, /class="ramz"/);
+  // The Durrah, as الإيضاح marks them: «أَئِمَّةٌ … حُزْ فُزْ» (10); none in المقدمة.
+  const durrah = boot('#m=durrah&tab=read&rb=1').$('read-verses').innerHTML;
+  assert.match(durrah, /<span class="ramz">أَ<\/span>ئِمَّةٌ/);
+  assert.match(durrah, /<span class="ramz">حُ<\/span>زْ <span class="ramz">فُ<\/span>زْ/);
+  assert.doesNotMatch(boot('#m=durrah&tab=read&rb=0').$('read-verses').innerHTML, /class="ramz"/);
   // Settings switch.
   assert.equal(root.attrs['data-ramz'], 'on');
   $('ramz').checked = false;

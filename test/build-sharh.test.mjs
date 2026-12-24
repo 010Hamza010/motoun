@@ -97,3 +97,39 @@ test('شرح ابن الناظم: quotations matched to the Tayyibah; the file i
   assert.equal(readFileSync(path.join(ROOT, 'data', 'tayyibah-nazim.js'), 'utf8'), js);
   assert.equal(readFileSync(path.join(ROOT, 'data', 'tayyibah-nazim-report.md'), 'utf8'), report);
 });
+
+test('ketabonline-style text: «N- sadr * ajuz», headings, and the end of the commentary', () => {
+  const text = [
+    'مقدمة الكتاب.',
+    'بَابُ الْبَسْمَلَةِ [2]',
+    '1- ا ب ج * د ه و',
+    '2- ز ح ط * ي ك ل',
+    'شرح البيتين يمتد',
+    'على سطرين.',
+    '[ سُورَةُ أُمِّ الْقُرْآنِ ]',
+    'وقوله: كذا.',
+    '[ بَابٌ ثَانٍ ]',
+    '3- م ن س * ع ف ص',
+    'شرح الثالث.',
+    '##########',
+    'فِهْرِسُ الْكِتَابِ',
+  ].join('\n');
+  const opts = { verse: /^(\d+)\s*-\s*(.*\*.*)$/, heading: /\[\s*\d+\s*\]$|^\[[^\]]*\]$/, end: /^#{5,}$/ };
+  const { notes, quoted, skipped } = parseSharh(text, 3, 'number', opts);
+  assert.deepEqual(notes, [[], ['شرح البيتين يمتد على سطرين.', '[ سُورَةُ أُمِّ الْقُرْآنِ ]', 'وقوله: كذا.'], ['شرح الثالث.']]);
+  assert.deepEqual(quoted[2], ['م ن س * ع ف ص']);
+  assert.equal(skipped.bab, 1); // the bracketed title right before verse 3 (the one before verse 1 is in the introduction)
+});
+
+test('الإيضاح: the Durrah by verse number, from ketabonline; the file is up to date', () => {
+  const { js, report, notes, checks } = build('idah');
+  assert.equal(notes.length, 241);
+  assert.ok(notes.every((p) => p !== null));
+  assert.deepEqual(checks.filter((c) => c.parts > 1).map((c) => c.number), [73, 143, 193, 205, 210]);
+  assert.ok(checks.every((c) => c.score >= 0.6));
+  // Nothing after the last verse's commentary (afterword, contents) and no page footnotes.
+  const all = notes.flat().join('\n');
+  assert.doesNotMatch(all, /فِهْرِسُ|#####|أَبُو الْأَنْصَارِ/);
+  assert.equal(readFileSync(path.join(ROOT, 'data', 'durrah-idah.js'), 'utf8'), js);
+  assert.equal(readFileSync(path.join(ROOT, 'data', 'durrah-idah-report.md'), 'utf8'), report);
+});
