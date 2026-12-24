@@ -2,3 +2,5 @@
 *.pdf
 node_modules/
 .DS_Store
+# A local copy of docs/demo.mp4, for sharing (e.g. on WhatsApp).
+motoun-demo.mp4
