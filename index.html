@@ -115,21 +115,28 @@
       <div class="toolbar">
         <form class="field" role="search">
           <svg class="icon"><use href="#i-search"/></svg>
-          <input id="q" type="search" placeholder="اكتب كلمة" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="نص البحث">
+          <input id="q" type="search" placeholder="اكتب كلمة أو عبارة" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="نص البحث">
           <button type="button" class="clear" data-clear="q" aria-label="مسح" hidden><svg class="icon"><use href="#i-x"/></svg></button>
         </form>
-        <div class="segmented" role="radiogroup" aria-label="نوع البحث">
-          <label><input type="radio" name="mode" value="word"><span>كلمة</span></label>
-          <label><input type="radio" name="mode" value="part"><span>جزء كلمة</span></label>
-          <label><input type="radio" name="mode" value="phrase"><span>عبارة</span></label>
-          <label><input type="radio" name="mode" value="two"><span>كلمتان في بيت</span></label>
-        </div>
       </div>
       <div class="filters">
         <label class="select-chip"><svg class="icon"><use href="#i-filter"/></svg>
           <select id="bab" aria-label="الباب"><option value="-1">كل الأبواب</option></select>
         </label>
-        <label class="switch"><input type="checkbox" class="prefixes"><span class="track" aria-hidden="true"></span><span>مع السوابق <small>و ف ب ل ك ال</small></span></label>
+        <details class="search-options" id="search-options">
+          <summary><svg class="icon"><use href="#i-sliders"/></svg>خيارات البحث<b id="search-mode-name"></b></summary>
+          <div class="search-options-body">
+            <div class="segmented" role="radiogroup" aria-label="نوع البحث">
+              <label><input type="radio" name="mode" value="auto"><span>تلقائي</span></label>
+              <label><input type="radio" name="mode" value="word"><span>كلمة</span></label>
+              <label><input type="radio" name="mode" value="part"><span>جزء كلمة</span></label>
+              <label><input type="radio" name="mode" value="phrase"><span>عبارة</span></label>
+              <label><input type="radio" name="mode" value="two"><span>كلمتان في بيت</span></label>
+            </div>
+            <p class="options-hint">«تلقائي» يبحث عن الكلمة كاملة ثم جزءًا من كلمة، وعن العبارة متصلة ثم عن كلماتها في بيت واحد.</p>
+            <label class="switch"><input type="checkbox" class="prefixes"><span class="track" aria-hidden="true"></span><span>مع السوابق <small>و ف ب ل ك ال</small></span></label>
+          </div>
+        </details>
       </div>
 
       <div class="hero" id="search-hero">

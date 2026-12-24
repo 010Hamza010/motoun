@@ -35,7 +35,7 @@ a phone from the [live site](https://010hamza010.github.io/motoun/).
 | | |
 |---|---|
 | **المتن** | Each poem bab by bab, as printed: sadr from the right margin, ajuz to the left, bab titles centered, reader names in crimson, **رموز in blue**. Optional commentary under every bayt. |
-| **بحث** | Exact word, part of a word, phrase, or two words in one verse. Text is always shown with tashkeel; search ignores it, unifies أ إ آ ٱ / ى ي / ة ه / ءا ا, and can match attached و ف ب ل ك ال. |
+| **بحث** | Type a word or a phrase: it is searched whole, then as part of a word (or as two words anywhere in a verse), and the line above the results says which. The modes (exact word, part of a word, phrase, two words in one verse) stay under «خيارات البحث». Text is always shown with tashkeel; search ignores it, unifies أ إ آ ٱ / ى ي / ة ه / ءا ا, and can match attached و ف ب ل ك ال. |
 | **المواضع** | Every occurrence of a word with the words around it, sorted and grouped by its neighbour, so similar wording sits together and the point where two verses part is visible. |
 | **المتشابه** | Verses sharing two or more consecutive words, rarest shared wording first, **in one matn or between two** (151 verse pairs between الشاطبية and الدرة, 812 with الطيبة). |
 | **المحفوظ** | Star a verse, write a note on it, find it later; export and import as JSON. |

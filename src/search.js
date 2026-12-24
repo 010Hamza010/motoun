@@ -6,7 +6,7 @@
 })(typeof self !== 'undefined' ? self : this, function (N) {
   'use strict';
 
-  const MODES = ['word', 'part', 'phrase', 'two'];
+  const MODES = ['auto', 'word', 'part', 'phrase', 'two'];
 
   function queryWords(q) {
     return N.tokenize(q || '').map((t) => t.n);
@@ -94,11 +94,23 @@
   };
 
   // opts: {q, mode, prefixes (default true), bab: index into corpus.babs or -1}
-  // Returns {results: [{verse, count, ranges}], total, error: null|'oneWord'|'twoWords'}.
+  // Returns {results: [{verse, count, ranges}], total, mode, fallback,
+  // error: null|'oneWord'|'twoWords'}; `mode` is the one searched.
+  //
+  // 'auto' picks it: one word is searched as a whole word, else as part of a
+  // word; several words as a phrase, else (two words) anywhere in one verse.
+  // `fallback` names the first choice when it found nothing.
   function search(corpus, opts) {
-    const mode = MODES.includes(opts.mode) ? opts.mode : 'word';
     const q = queryWords(opts.q);
-    const none = (error) => ({ results: [], total: 0, error });
+    if (opts.mode === 'auto') {
+      const first = q.length > 1 ? 'phrase' : 'word';
+      const second = q.length === 1 ? 'part' : q.length === 2 ? 'two' : null;
+      const res = search(corpus, Object.assign({}, opts, { mode: first }));
+      if (res.results.length || !second) return res;
+      return Object.assign(search(corpus, Object.assign({}, opts, { mode: second })), { fallback: first });
+    }
+    const mode = MODES.includes(opts.mode) ? opts.mode : 'word';
+    const none = (error) => ({ results: [], total: 0, mode, fallback: null, error });
     if (!q.length) return none(null);
     if ((mode === 'word' || mode === 'part') && q.length !== 1) return none('oneWord');
     if (mode === 'two' && q.length !== 2) return none('twoWords');
@@ -114,7 +126,7 @@
       results.push({ verse: v.index, count: hit.count, ranges: hit.ranges });
       total += hit.count;
     }
-    return { results, total, error: null };
+    return { results, total, mode, fallback: null, error: null };
   }
 
   // Splits text into [{text, cls: [...]}] segments for overlapping layers of

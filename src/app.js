@@ -26,8 +26,11 @@
   const TAB_NAMES = { read: 'المتن', search: 'بحث', words: 'المواضع', similar: 'المتشابه', saved: 'المحفوظ' };
   const SORTS = ['after', 'before', 'order'];
   const PAGE = { search: 50, similar: 20 };
-  const DEFAULTS = { m: '', tab: 'search', rb: '0', q: '', mode: 'word', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', cmp: '', v: '' };
-  const PLACEHOLDERS = { word: 'اكتب كلمة', part: 'اكتب جزءًا من كلمة', phrase: 'اكتب عبارة', two: 'اكتب كلمتين' };
+  const DEFAULTS = { m: '', tab: 'search', rb: '0', q: '', mode: 'auto', pre: '1', bab: '-1', w: '', sort: 'after', ctx: '3', sv: '', cmp: '', v: '' };
+  const PLACEHOLDERS = { auto: 'اكتب كلمة أو عبارة', word: 'اكتب كلمة', part: 'اكتب جزءًا من كلمة', phrase: 'اكتب عبارة', two: 'اكتب كلمتين' };
+  const MODE_NAMES = { auto: 'تلقائي', word: 'كلمة', part: 'جزء كلمة', phrase: 'عبارة', two: 'كلمتان في بيت' };
+  // How the summary line names what was searched: «بحث عن «سما» كلمةً كاملة».
+  const MODE_AS = { word: 'كلمةً كاملة', part: 'جزءًا من كلمة', phrase: 'عبارةً متصلة', two: 'كلمتين في بيت واحد' };
   const ERRORS = {
     oneWord: 'اكتب كلمة واحدة، أو اختر «عبارة» أو «كلمتان في بيت».',
     twoWords: 'اكتب كلمتين بينهما مسافة.',
@@ -55,6 +58,7 @@
   const FORMS = {
     place: ['موضع واحد', 'موضعان', 'مواضع', 'موضعًا', 'موضع'],
     verse: ['بيت واحد', 'بيتان', 'أبيات', 'بيتًا', 'بيت'],
+    verseIn: ['بيت واحد', 'بيتين', 'أبيات', 'بيتًا', 'بيت'], // after «في»: «موضعان في بيتين»
     bab: ['باب واحد', 'بابان', 'أبواب', 'بابًا', 'باب'],
     pair: ['زوج واحد', 'زوجان', 'أزواج', 'زوجًا', 'زوج'],
   };
@@ -194,6 +198,7 @@
     set($('ctx'), state.ctx);
     set($('cmp'), state.cmp);
     $('q').placeholder = PLACEHOLDERS[state.mode];
+    $('search-mode-name').textContent = state.mode === 'auto' ? '' : MODE_NAMES[state.mode];
     for (const r of all('input[name=mode]')) r.checked = r.value === state.mode;
     for (const r of all('input[name=sort]')) r.checked = r.value === state.sort;
     for (const c of all('.prefixes')) c.checked = state.pre === '1';
@@ -381,9 +386,9 @@
     $('matn-note').textContent = `${count(corpus.verses.length, 'verse')} · ${count(corpus.babs.length, 'bab')} · التشكيل لا يؤثر في البحث · يعمل دون اتصال`;
     const ex = entry.examples || {};
     const chips = (title, items) => (items.length ? `<span>${title}</span>` + items.join('') : '');
-    const searchLabel = (q, mode) => (mode === 'two' ? q.split(' ').join(' · ') : mode === 'part' ? `…${q}…` : q);
+    // Each example names its kind of search, so the chips teach the modes.
     $('search-examples').innerHTML = chips('جرّب:', (ex.search || []).map(([q, mode]) =>
-      `<button type="button" class="chip" data-q="${esc(q)}" data-mode="${mode}">${esc(searchLabel(q, mode))}</button>`));
+      `<button type="button" class="chip" data-q="${esc(q)}" data-mode="${mode}">${esc(q)}<small>${MODE_NAMES[mode]}</small></button>`));
     $('words-examples').innerHTML = chips('جرّب:', (ex.words || []).map((w) =>
       `<button type="button" class="chip" data-w="${esc(w)}">${esc(w)}</button>`));
     $('cmp').innerHTML = '<option value="">في المتن نفسه</option>' + MOTON
@@ -550,14 +555,27 @@
     $('search-hero').hidden = !empty;
     $('search-summary').hidden = empty;
     const res = S.search(corpus, { q: state.q, mode: state.mode, prefixes: state.pre === '1', bab: Number(state.bab) });
-    let summary = '';
-    if (res.error) summary = ERRORS[res.error];
-    else if (!empty && !res.results.length) summary = 'لا توجد نتائج. جرّب «جزء كلمة» أو تفعيل السوابق.';
-    else if (state.mode === 'two') summary = count(res.results.length, 'verse');
-    else if (!empty) summary = `${count(res.total, 'place')} في ${count(res.results.length, 'verse')}`;
-    $('search-summary').textContent = summary;
+    $('search-summary').textContent = empty ? '' : searchSummary(res);
     $('search-results').innerHTML = pageHtml(res.results.slice(0, shown.search).map((r) => ({ v: corpus.verses[r.verse], ranges: r.ranges })));
     $('search-more').hidden = res.results.length <= shown.search;
+  }
+
+  // One line saying what was searched and how, so the modes explain
+  // themselves; with 'auto', also when the first choice found nothing.
+  function searchSummary(res) {
+    if (res.error) return ERRORS[res.error];
+    const q = `«${S.queryWords(state.q).length ? state.q.trim().replace(/\s+/g, ' ') : ''}»`;
+    const where = state.bab !== '-1' ? ' في هذا الباب' : '';
+    const found = res.mode === 'two'
+      ? count(res.results.length, 'verse')
+      : `${count(res.total, 'place')} في ${count(res.results.length, 'verseIn')}`;
+    if (!res.results.length) {
+      const hint = state.mode === 'auto' ? '' : ' جرّب «تلقائي» من خيارات البحث.';
+      return `لا توجد نتائج لـ${q}${where}.${hint}`;
+    }
+    if (res.fallback === 'word') return `لا توجد ${q} كلمةً كاملة${where}، وهذه مواضعها جزءًا من كلمة: ${found}`;
+    if (res.fallback === 'phrase') return `لا توجد العبارة ${q} متصلة${where}، وهذه أبيات فيها الكلمتان: ${found}`;
+    return `بحث عن ${q} ${MODE_AS[res.mode]}${where}: ${found}`;
   }
 
   // ------------------------------------------------------- word occurrences
@@ -588,7 +606,7 @@
     let summary = '';
     if (res.error) summary = 'اكتب كلمة واحدة.';
     else if (!empty && !res.rows.length) summary = 'لا توجد نتائج.';
-    else if (!empty) summary = `${count(res.rows.length, 'place')} في ${count(new Set(res.rows.map((r) => r.verse)).size, 'verse')}`;
+    else if (!empty) summary = `${count(res.rows.length, 'place')} في ${count(new Set(res.rows.map((r) => r.verse)).size, 'verseIn')}`;
     $('words-summary').textContent = summary;
 
     const side = state.sort === 'before' ? 'قبلها' : 'بعدها';
@@ -1019,7 +1037,9 @@
   function runChip(d) {
     if (d.q !== undefined) {
       shown.search = PAGE.search;
-      setState({ q: d.q, mode: d.mode });
+      // Left on 'auto' when that searches the same way, so typing next works as usual.
+      const auto = S.search(corpus, { q: d.q, mode: 'auto', prefixes: state.pre === '1', bab: -1 }).mode === d.mode;
+      setState({ q: d.q, mode: auto ? 'auto' : d.mode });
     } else if (d.w !== undefined) setState({ w: d.w });
     else {
       shown.similar = PAGE.similar;

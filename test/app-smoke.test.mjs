@@ -40,7 +40,7 @@ function boot(hash, localStorage = memoryStorage()) {
   const ids = {};
   const lists = {
     '[data-tab]': ['read', 'search', 'words', 'similar', 'saved'].map((tab) => new El({ dataset: { tab } })),
-    'input[name=mode]': radios('mode', ['word', 'part', 'phrase', 'two']),
+    'input[name=mode]': radios('mode', ['auto', 'word', 'part', 'phrase', 'two']),
     'input[name=sort]': radios('sort', ['after', 'before', 'order']),
     'input[name=size]': radios('size', ['s', 'm', 'l', 'xl']),
     'input[name=theme]': radios('theme', ['auto', 'light', 'dark']),
@@ -138,13 +138,13 @@ test('empty search shows the matn title page and its bab filter', () => {
   assert.equal($('matn-title').textContent, 'حرز الأماني ووجه التهاني');
   assert.equal($('matn-note').textContent.split(' · ')[0], '١١٧٣ بيتًا');
   assert.equal($('bab').innerHTML.split('<option').length - 1, 79); // كل الأبواب + 78
-  assert.match($('search-examples').innerHTML, /data-q="سما علا" data-mode="two">سما · علا</);
+  assert.match($('search-examples').innerHTML, /data-q="سما علا" data-mode="two">سما علا<small>كلمتان في بيت<\/small></);
 });
 
 test('search from the URL renders counts and highlighted verses under bab titles', () => {
   const { $ } = boot('#q=' + encodeURIComponent('الله'));
   assert.equal($('search-hero').hidden, true);
-  assert.equal($('search-summary').textContent, '٤١ موضعًا في ٤١ بيتًا');
+  assert.equal($('search-summary').textContent, 'بحث عن «الله» كلمةً كاملة: ٤١ موضعًا في ٤١ بيتًا');
   const html = $('search-results').innerHTML;
   assert.equal(countOf(html, 'bayt-row'), 41);
   assert.match(html, /<mark>لِلهِ<\/mark>/); // shown with tashkeel, found without
@@ -163,17 +163,40 @@ test('typing, switching modes and example chips update results and the URL', () 
   const { $, lists, location } = boot('#m=shatibiyyah');
   $('q').value = 'حبل الله';
   $('q').fire('input');
-  assert.equal($('search-summary').textContent, ONE_WORD);
-  lists['input[name=mode]'][2].fire('change'); // phrase
-  assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
+  // «تلقائي» (the default, not written to the URL) searches two words as a phrase.
+  assert.equal($('search-summary').textContent, 'بحث عن «حبل الله» عبارةً متصلة: موضع واحد في بيت واحد');
   assert.match($('search-results').innerHTML, /<mark>فَحَبْلُ اللهِ<\/mark>/);
+  assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&q=حبل\+الله$/);
+  assert.equal($('search-mode-name').textContent, '');
+  lists['input[name=mode]'][1].fire('change'); // word
+  assert.equal($('search-summary').textContent, ONE_WORD);
+  assert.equal($('search-mode-name').textContent, 'كلمة');
+  lists['input[name=mode]'][3].fire('change'); // phrase
   assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&q=حبل\+الله&mode=phrase$/);
   assert.equal(lists['[data-clear]'][0].hidden, false);
   lists['[data-clear]'][0].fire('click');
   assert.equal($('search-hero').hidden, false);
-  const chip = { dataset: { q: 'حبل الله', mode: 'phrase' } };
-  boot.main.fire('click', { target: { closest: (sel) => (sel.includes('[data-q]') ? chip : null) } });
-  assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
+  // An example that «تلقائي» would search the same way leaves the mode on it.
+  const click = (chip) => boot.main.fire('click', { target: { closest: (sel) => (sel.includes('[data-q]') ? chip : null) } });
+  click({ dataset: { q: 'حبل الله', mode: 'phrase' } });
+  assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&q=حبل\+الله$/);
+  click({ dataset: { q: 'همز', mode: 'part' } });
+  assert.match(decodeURIComponent(location.hash), /&mode=part$/);
+  assert.match($('search-summary').textContent, /^بحث عن «همز» جزءًا من كلمة: /);
+});
+
+test('«تلقائي» falls back and says so: part of a word, then two words in a verse', () => {
+  const { $ } = boot('#q=' + encodeURIComponent('ستعذ'));
+  assert.match($('search-summary').textContent, /^لا توجد «ستعذ» كلمةً كاملة، وهذه مواضعها جزءًا من كلمة: /);
+  assert.ok(countOf($('search-results').innerHTML, 'bayt-row') > 0);
+  const { $: $2 } = boot('#q=' + encodeURIComponent('نافع حمزة'));
+  assert.match($2('search-summary').textContent, /^لا توجد العبارة «نافع حمزة» متصلة، وهذه أبيات فيها الكلمتان: /);
+  const { $: $5 } = boot('#q=' + encodeURIComponent('سما علا'));
+  assert.equal($5('search-summary').textContent, 'بحث عن «سما علا» عبارةً متصلة: موضعان في بيتين'); // not «في بيتان»
+  const { $: $3 } = boot('#q=' + encodeURIComponent('زززز'));
+  assert.equal($3('search-summary').textContent, 'لا توجد نتائج لـ«زززز».');
+  const { $: $4 } = boot('#mode=word&q=' + encodeURIComponent('زززز'));
+  assert.equal($4('search-summary').textContent, 'لا توجد نتائج لـ«زززز». جرّب «تلقائي» من خيارات البحث.');
 });
 
 test('long result lists are paged', () => {
@@ -301,7 +324,7 @@ test('consecutive picked words search the phrase', () => {
   assert.match($('selection-actions').innerHTML, /data-act="phrase".*data-act="two"/s);
   $('verse-dialog').fire('click', actClick('phrase'));
   assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&q=فَحَبْلُ\+اللهِ&mode=phrase$/);
-  assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
+  assert.equal($('search-summary').textContent, 'بحث عن «فَحَبْلُ اللهِ» عبارةً متصلة: موضع واحد في بيت واحد');
 });
 
 test('two separate words search both in one verse; three need to be consecutive', () => {

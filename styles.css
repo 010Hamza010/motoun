@@ -386,6 +386,30 @@ select option,
 select optgroup { background-color: var(--sheet); color: var(--ink); }
 .select-chip:focus-within { border-color: var(--crimson); }
 
+.filters > .select-chip { flex: 1 1 10rem; }
+.search-options { flex: 0 0 auto; min-width: 0; }
+.search-options[open] { flex-basis: 100%; }
+.search-options summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--sheet);
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.search-options summary::-webkit-details-marker { display: none; }
+.search-options summary .icon { width: 18px; height: 18px; }
+.search-options summary:hover,
+.search-options[open] summary { border-color: var(--crimson); }
+.search-options summary:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+#search-mode-name:not(:empty) { padding: 0 8px; border-radius: 999px; background: var(--crimson-soft); color: var(--crimson); font-weight: 700; }
+.search-options-body { display: grid; gap: 10px; margin-top: 10px; }
+.options-hint { margin: 0; font-size: .8rem; line-height: 1.7; }
 .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; pointer-events: none; }
 .switch small { opacity: .75; }
@@ -543,6 +567,8 @@ select optgroup { background-color: var(--sheet); color: var(--ink); }
   transition: border-color .15s, background .15s;
 }
 .chip:hover { border-color: var(--crimson); background: var(--crimson-soft); }
+/* The kind of search an example runs: «سما» كلمة. */
+.chip small { margin-inline-start: 8px; color: var(--ink-2); font: 500 .75rem/1 system-ui, sans-serif; }
 .note { margin: 14px 0 0; color: var(--ink-2); font-size: .8rem; }
 .empty {
   margin-top: 10px;

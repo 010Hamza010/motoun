@@ -95,7 +95,21 @@ test('reports query errors per mode', () => {
   assert.equal(search(corpus, { q: 'الله في', mode: 'word' }).error, 'oneWord');
   assert.equal(search(corpus, { q: 'الله في', mode: 'part' }).error, 'oneWord');
   assert.equal(search(corpus, { q: 'الله', mode: 'two' }).error, 'twoWords');
-  assert.deepEqual(search(corpus, { q: '  ', mode: 'word' }), { results: [], total: 0, error: null });
+  assert.deepEqual(search(corpus, { q: '  ', mode: 'word' }), { results: [], total: 0, mode: 'word', fallback: null, error: null });
+});
+
+test('auto: a whole word, else part of a word; a phrase, else two words in a verse', () => {
+  const auto = (q) => {
+    const r = search(corpus, { q, mode: 'auto' });
+    return [r.mode, r.fallback, r.results.length, r.error];
+  };
+  assert.deepEqual(auto('الله'), ['word', null, 4, null]);
+  assert.deepEqual(auto('ثن'), ['part', 'word', 1, null]); // only inside «وَثَنَّيْتُ»
+  assert.deepEqual(auto('حبل الله'), ['phrase', null, 1, null]);
+  assert.deepEqual(auto('الله الحمد'), ['two', 'phrase', 1, null]);
+  assert.deepEqual(auto('في الله كتابه'), ['phrase', null, 0, null]); // no fallback for three words
+  assert.deepEqual(auto('زززز'), ['part', 'word', 0, null]);
+  assert.deepEqual(auto(''), ['word', null, 0, null]);
 });
 
 test('segments merges overlapping ranges and combines layers', () => {
