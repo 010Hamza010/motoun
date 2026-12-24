@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Builds data/shatibiyyah.json (+ a .js copy that works from file://) from the
-// pinned primary source (the vocalized matn.txt, shown in the app), and writes
-// data/diff-report.md comparing it with the cross-check source (the
-// unvocalized shatibiya.js). Verse text is copied verbatim; nothing is corrected.
+// Cross-checks the Shatibiyya shown in the app (data/shatibiyyah.json, built
+// from Shamela by build-shamela.mjs) against two independent GitHub copies,
+// and writes data/diff-report.md: every remaining difference, word by word.
+// The same comparison fixes the Shamela typos, 2 of 3 (majorityFix).
 //
-//   node scripts/build-data.mjs           build from sources/
-//   node scripts/build-data.mjs --fetch   re-download the pinned sources first
+//   node scripts/build-data.mjs           write the report
+//   node scripts/build-data.mjs --fetch   re-download the pinned GitHub copies first
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -17,6 +17,7 @@ const { tokenize } = require('../src/normalize.js');
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EXPECTED_VERSES = 1173;
+// primary: vocalized; crossCheck: unvocalized.
 export const SOURCES = {
   primary: {
     repo: 'LamisIbraheem/shatibiyyah',
@@ -70,26 +71,6 @@ export function parseMatnTxt(src) {
     verses.push({ sadr: parts[0].trim(), ajuz: parts[1].trim() });
   });
   return { verses, babs };
-}
-
-export function buildVerses({ verses, babs }) {
-  if (verses.length !== EXPECTED_VERSES) {
-    throw new Error(`primary has ${verses.length} verses, expected ${EXPECTED_VERSES}`);
-  }
-  if (!babs.length || babs[0].start !== 0) throw new Error('first bab must start at verse 1');
-  babs.forEach((b, i) => {
-    const next = i + 1 < babs.length ? babs[i + 1].start : verses.length;
-    if (!(b.start < next)) throw new Error(`bab "${b.name}" is empty or out of order`);
-  });
-  return verses.map((v, i) => {
-    for (const half of [v.sadr, v.ajuz]) {
-      if (typeof half !== 'string' || !half || half !== half.trim()) {
-        throw new Error(`verse ${i + 1}: empty half or surrounding whitespace in the source`);
-      }
-    }
-    const bab = babs.filter((b) => b.start <= i).pop().name;
-    return { number: i + 1, bab, sadr: v.sadr, ajuz: v.ajuz };
-  });
 }
 
 // ---------------------------------------------------------------- comparison
@@ -188,6 +169,80 @@ export function compareVerse(pv, cv) {
   return diffs;
 }
 
+// --------------------------------------------------------------- 2 of 3
+
+// The Shamela edition shown in the app has typos of its own («ثَلاَتَةٌ»،
+// «مُنْرَلَا», a dropped «ثُمَّ»). Where it differs in wording from both
+// GitHub copies and those two agree, the vocalized copy's word is taken.
+// Spelling differences (hamza seat, ة/ه, final ا/ى, spacing) are left as they
+// are. Returns {verse, fixes: [{half, from, to}]}.
+export function majorityFix(v, primary, cross) {
+  const A = verseWords(v);
+  const B = verseWords(primary);
+  const C = verseWords(cross);
+  const a = A.words.map((w) => w.n);
+  const b = B.words.map((w) => w.n);
+  const c = C.words.map((w) => w.n);
+  const halfOf = (W, i) => (i < W.split ? 0 : 1);
+  // Candidate edits: A words [s, e) → B words [bs, be).
+  const edits = [];
+  for (const r of diffRuns(a, b).runs) {
+    const ra = a.slice(...r.a);
+    const rb = b.slice(...r.b);
+    if (ra.join('') === rb.join('')) continue; // spacing
+    if (ra.length === rb.length) {
+      ra.forEach((w, k) => {
+        const i = r.a[0] + k;
+        const halfEnd = i === A.split - 1 || i === a.length - 1;
+        if (w !== rb[k] && wordCategory(w, rb[k], halfEnd) === 'wording') edits.push({ s: i, e: i + 1, bs: r.b[0] + k, be: r.b[0] + k + 1 });
+      });
+    } else edits.push({ s: r.a[0], e: r.a[1], bs: r.b[0], be: r.b[1] });
+  }
+  const halves = [v.sadr, v.ajuz];
+  const fixes = [];
+  // Right to left, so earlier offsets stay valid.
+  for (const ed of edits.reverse()) {
+    // The cross-check must read the same: the edit brings our words closer to
+    // it, and every word put in is matched there.
+    const fixed = [...a.slice(0, ed.s), ...b.slice(ed.bs, ed.be), ...a.slice(ed.e)];
+    const dist = (x) => x.length + c.length - 2 * diffRuns(x, c).matches.length;
+    const matched = new Set(diffRuns(fixed, c).matches.map(([i]) => i));
+    let agree = dist(fixed) < dist(a);
+    for (let i = ed.s; i < ed.s + ed.be - ed.bs; i++) if (!matched.has(i)) agree = false;
+    if (!agree) continue;
+    // Never across the half-verse boundary, in either copy.
+    const bh = ed.be > ed.bs ? halfOf(B, ed.bs) : null;
+    if (bh !== null && halfOf(B, ed.be - 1) !== bh) continue;
+    const to = bh === null ? '' : primary[bh ? 'ajuz' : 'sadr'].slice(B.words[ed.bs].s, B.words[ed.be - 1].e);
+    let h, start, end, insert;
+    if (ed.e > ed.s) {
+      h = halfOf(A, ed.s);
+      if (halfOf(A, ed.e - 1) !== h || (bh !== null && bh !== h)) continue;
+      start = A.words[ed.s].s;
+      end = A.words[ed.e - 1].e;
+      insert = to;
+    } else {
+      // A word missing in our text: put it after the word before it.
+      h = bh;
+      const prev = ed.s - 1;
+      if (prev >= 0 && halfOf(A, prev) === h) {
+        start = end = A.words[prev].e;
+        insert = ' ' + to;
+      } else if (ed.s < a.length && halfOf(A, ed.s) === h) {
+        start = end = A.words[ed.s].s;
+        insert = to + ' ';
+      } else continue;
+    }
+    // A word dropped: with one of the spaces around it.
+    if (!insert && /\s/.test(halves[h][end] || '')) end++;
+    else if (!insert && start > 0) start--;
+    const from = halves[h].slice(start, end).trim();
+    halves[h] = halves[h].slice(0, start) + insert + halves[h].slice(end);
+    fixes.unshift({ half: h ? 'ajuz' : 'sadr', from, to });
+  }
+  return { verse: { ...v, sadr: halves[0], ajuz: halves[1] }, fixes };
+}
+
 export function compareSources(primary, cross) {
   const verses = [];
   const count = Math.min(primary.verses.length, cross.verses.length);
@@ -214,75 +269,71 @@ export function compareSources(primary, cross) {
 // -------------------------------------------------------------------- report
 
 const cell = (s) => String(s).replace(/\|/g, '\\|');
+const isWording = (d) => d.cat === 'wording' || d.cat === 'boundary';
 
-export function renderReport(cmp, primary) {
-  const { counts, verses, babs } = cmp;
-  const babOf = (n) => primary.babs.filter((b) => b.start < n).pop().name;
-  const perCat = {};
-  for (const v of verses) {
-    for (const d of v.diffs) {
-      perCat[d.cat] ??= { diffs: 0, verses: new Set() };
-      perCat[d.cat].diffs++;
-      perCat[d.cat].verses.add(v.number);
-    }
-  }
-  const wordingVerses = verses.filter((v) => v.diffs.some((d) => d.cat === 'wording' || d.cat === 'boundary'));
-  const spellingVerses = verses.filter((v) => !wordingVerses.includes(v));
-  const ok = (cond) => (cond ? '✓' : '✗');
+export function renderReport(app, vsPrimary, vsCross) {
   const p = SOURCES.primary;
   const c = SOURCES.crossCheck;
-
-  const table = (list) => [
-    '| # | Bab | Primary | Cross-check | Differences (primary / cross-check) |',
+  const babOf = (n) => app.verses[n - 1].bab;
+  const rows = new Map();
+  for (const [key, cmp] of [['primary', vsPrimary], ['cross', vsCross]]) {
+    for (const v of cmp.verses) {
+      const row = rows.get(v.number) || { number: v.number, primary: [], cross: [] };
+      row[key] = v.diffs;
+      rows.set(v.number, row);
+    }
+  }
+  const all = [...rows.values()].sort((x, y) => x.number - y.number);
+  const wording = all.filter((r) => r.primary.some(isWording) || r.cross.some(isWording));
+  const spelling = all.filter((r) => !wording.includes(r));
+  const perCat = {};
+  for (const r of all) {
+    for (const d of [...r.primary, ...r.cross]) {
+      perCat[d.cat] ??= new Set();
+      perCat[d.cat].add(r.number);
+    }
+  }
+  const list = (ds) => ds.map((d) => `${cell(d.a || '—')} / ${cell(d.b || '—')} _(${d.cat})_`).join('<br>') || '=';
+  const table = (rs) => [
+    `| # | Bab | Our text | vs ${p.repo.split('/')[0]} | vs ${c.repo.split('/')[0]} |`,
     '|---|---|---|---|---|',
-    ...list.map((v) => {
-      const diffs = v.diffs.map((d) => `${cell(d.a || '—')} / ${cell(d.b || '—')} _(${d.cat})_`).join('<br>');
-      return `| ${v.number} | ${cell(babOf(v.number))} | ${cell(v.primary.sadr)} * ${cell(v.primary.ajuz)} | ${cell(v.cross.sadr)} * ${cell(v.cross.ajuz)} | ${diffs} |`;
+    ...rs.map((r) => {
+      const v = app.verses[r.number - 1];
+      return `| ${r.number} | ${cell(babOf(r.number))} | ${cell(v.sadr)} * ${cell(v.ajuz)} | ${list(r.primary)} | ${list(r.cross)} |`;
     }),
   ];
-
+  const babStarts = (cmp) => cmp.babs.filter((b) => b.startDiffers).length;
   return [
     '# Source comparison report',
     '',
     '_Generated by `scripts/build-data.mjs`. Do not edit by hand._',
     '',
-    `- **Primary** (shown in the app and copied verbatim to \`shatibiyyah.json\`; vocalized): [${p.repo}@${p.commit.slice(0, 7)}](${rawUrl(p)}) \`${p.file}\``,
-    `- **Cross-check** (unvocalized): [${c.repo}@${c.commit.slice(0, 7)}](${rawUrl(c)}) \`${c.file}\``,
-    '',
-    '## Checks',
-    '',
-    `- Verses: primary ${counts.primary}, cross-check ${counts.cross} (expected ${EXPECTED_VERSES}) ${ok(counts.primary === EXPECTED_VERSES && counts.cross === EXPECTED_VERSES)}`,
-    `- Babs: primary ${counts.primaryBabs}, cross-check ${counts.crossBabs} ${ok(counts.primaryBabs === counts.crossBabs)}`,
-    `- Bab start verses identical: ${ok(!babs.some((b) => b.startDiffers))}`,
+    '- **Our text** (shown in the app): Shamela book 7754, ed. محمد تميم الزعبي, with the 2-of-3 corrections listed in `shatibiyyah-report.md`.',
+    `- **${p.repo}** (vocalized): [${p.repo}@${p.commit.slice(0, 7)}](${rawUrl(p)}) \`${p.file}\``,
+    `- **${c.repo}** (unvocalized): [${c.repo}@${c.commit.slice(0, 7)}](${rawUrl(c)}) \`${c.file}\``,
     '',
     'Text is compared word by word after removing tashkeel and tatweel and treating أ إ آ ٱ as ا and ى as ي',
-    '(the same rules as the search). Every remaining difference is listed below. Categories are hints only;',
-    'every row should be checked against a trusted printed edition.',
+    '(the same rules as the search). Each cell reads "our word / their word"; "=" means no difference.',
+    'Where both copies agree against our text, it was corrected, so what remains below is our text siding with',
+    'one copy against the other, or all three differing.',
     '',
     '## Summary',
     '',
-    `**${verses.length} verses differ** in at least one word: ${wordingVerses.length} with different words or a different`,
-    `half-verse split, ${spellingVerses.length} with spelling or spacing differences only.`,
+    `- Verses: ours ${app.verses.length}, ${p.repo} ${vsPrimary.counts.cross}, ${c.repo} ${vsCross.counts.cross}`,
+    `- Bab starts that differ: ${babStarts(vsPrimary)} from ${p.repo} (${vsPrimary.counts.crossBabs} babs), ${babStarts(vsCross)} from ${c.repo} (${vsCross.counts.crossBabs} babs); ours has ${app.babs.length}`,
+    `- **${all.length} verses differ** from at least one copy: ${wording.length} in wording or half-verse split, ${spelling.length} in spelling or spacing only`,
     '',
-    '| Category | Differences | Verses |',
-    '|---|---|---|',
-    ...Object.keys(CATEGORIES)
-      .filter((k) => perCat[k])
-      .map((k) => `| ${CATEGORIES[k]} (\`${k}\`) | ${perCat[k].diffs} | ${perCat[k].verses.size} |`),
+    '| Category | Verses |',
+    '|---|---|',
+    ...Object.keys(CATEGORIES).filter((k) => perCat[k]).map((k) => `| ${CATEGORIES[k]} (\`${k}\`) | ${perCat[k].size} |`),
     '',
-    `## 1. Different words or half-verse split (${wordingVerses.length} verses)`,
+    `## 1. Different words or half-verse split (${wording.length} verses)`,
     '',
-    ...table(wordingVerses),
+    ...table(wording),
     '',
-    `## 2. Spelling or spacing only (${spellingVerses.length} verses)`,
+    `## 2. Spelling or spacing only (${spelling.length} verses)`,
     '',
-    ...table(spellingVerses),
-    '',
-    `## 3. Bab names (${babs.length} differ)`,
-    '',
-    '| # | Start verse | Primary | Cross-check |',
-    '|---|---|---|---|',
-    ...babs.map((b) => `| ${b.index} | ${b.primary ? b.primary.start + 1 : '—'}${b.startDiffers ? ` / ${b.cross ? b.cross.start + 1 : '—'}` : ''} | ${cell(b.primary?.name ?? '—')} | ${cell(b.cross?.name ?? '—')} |`),
+    ...table(spelling),
     '',
   ].join('\n');
 }
@@ -298,12 +349,21 @@ async function fetchSources() {
   }
 }
 
+// Our verses with their babs, in the shape compareSources takes.
+export function readApp() {
+  const verses = JSON.parse(readFileSync(path.join(ROOT, 'data', 'shatibiyyah.json'), 'utf8'));
+  const babs = [];
+  verses.forEach((v, i) => {
+    if (!i || verses[i - 1].bab !== v.bab) babs.push({ start: i, name: v.bab });
+  });
+  return { verses, babs };
+}
+
 export function build() {
-  const primary = parseMatnTxt(readSource('primary'));
-  const cross = parseShatibiyaJs(readSource('crossCheck'));
-  const verses = buildVerses(primary);
-  const cmp = compareSources(primary, cross);
-  return { verses, cmp, report: renderReport(cmp, primary) };
+  const app = readApp();
+  const vsPrimary = compareSources(app, parseMatnTxt(readSource('primary')));
+  const vsCross = compareSources(app, parseShatibiyaJs(readSource('crossCheck')));
+  return { vsPrimary, vsCross, report: renderReport(app, vsPrimary, vsCross) };
 }
 
 export function serializeJson(verses) {
@@ -312,18 +372,9 @@ export function serializeJson(verses) {
 
 async function main() {
   if (process.argv.includes('--fetch')) await fetchSources();
-  const { verses, cmp, report } = build();
-  const out = path.join(ROOT, 'data');
-  mkdirSync(out, { recursive: true });
-  const json = serializeJson(verses);
-  writeFileSync(path.join(out, 'shatibiyyah.json'), json);
-  writeFileSync(
-    path.join(out, 'shatibiyyah.js'),
-    "/* Generated from shatibiyyah.json by scripts/build-data.mjs. */\n(window.MATN_DATA = window.MATN_DATA || {})['shatibiyyah'] = " + json.trimEnd() + ';\n'
-  );
-  writeFileSync(path.join(out, 'diff-report.md'), report);
-  console.log(`shatibiyyah.json: ${verses.length} verses`);
-  console.log(`diff-report.md: ${cmp.verses.length} verses differ, ${cmp.babs.length} bab names differ`);
+  const { vsPrimary, vsCross, report } = build();
+  writeFileSync(path.join(ROOT, 'data', 'diff-report.md'), report);
+  console.log(`diff-report.md: ${vsPrimary.verses.length} verses differ from ${SOURCES.primary.repo}, ${vsCross.verses.length} from ${SOURCES.crossCheck.repo}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

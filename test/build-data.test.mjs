@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildVerses, compareVerse, diffRuns, parseMatnTxt, parseShatibiyaJs } from '../scripts/build-data.mjs';
+import { compareVerse, diffRuns, majorityFix, parseMatnTxt, parseShatibiyaJs } from '../scripts/build-data.mjs';
 
 const cats = (p, c) => compareVerse(p, c).map((d) => [d.cat, d.a, d.b]);
 
@@ -52,6 +52,27 @@ test('parses both source formats', () => {
   assert.throws(() => parseMatnTxt('أ ب ج\n'), /exactly one "\*"/);
 });
 
-test('buildVerses rejects a wrong verse count instead of padding or trimming', () => {
-  assert.throws(() => buildVerses({ verses: [{ sadr: 'أ', ajuz: 'ب' }], babs: [{ start: 0, name: 'باب' }] }), /expected 1173/);
+const fix = (ours, a, b) => majorityFix(ours, a, b);
+const V = (sadr, ajuz = 'كذا') => ({ sadr, ajuz });
+
+test('2 of 3: a word is replaced only where both copies agree against ours', () => {
+  // A typo (ت for ث), with the vocalized copy's tashkeel.
+  const r = fix(V('ثَلاَتَةٌ بِهِ'), V('ثَلَاثَةٌ بِهِ'), V('ثلاثة به'));
+  assert.equal(r.verse.sadr, 'ثَلَاثَةٌ بِهِ');
+  assert.deepEqual(r.fixes, [{ half: 'sadr', from: 'ثَلاَتَةٌ', to: 'ثَلَاثَةٌ' }]);
+  // The copies disagree: ours stays.
+  assert.deepEqual(fix(V('عشيراتكم بالجمع'), V('عشيرتكم بالجمع'), V('عشيراتكم بالجمع')).fixes, []);
+  assert.deepEqual(fix(V('أ ب'), V('أ ج'), V('أ د')).fixes, []);
+  // Spelling only (final ا/ى at the end of a half, silah, hamza seat): ours stays.
+  assert.deepEqual(fix(V('أ مُوئِلَى'), V('أ موئلا'), V('أ موئلا')).fixes, []);
+  assert.deepEqual(fix(V('أ بهمو'), V('أ بهم'), V('أ بهم')).fixes, []);
+});
+
+test('2 of 3: a missing word is put back, an extra one dropped, in the right half', () => {
+  const r = fix(V('مِنْ تَحْتِهَا ثُمَّ الْقِيَامَةِ فِي الْـ', 'مَعَارِجِ'), V('مِنْ تَحْتِهَا ثُمَّ الْقِيَامَةِ ثُمَّ فِى الْ', 'مَعَارِجِ'), V('من تحتها ثم القيامة ثم في ال', 'معارج'));
+  assert.equal(r.verse.sadr, 'مِنْ تَحْتِهَا ثُمَّ الْقِيَامَةِ ثُمَّ فِي الْـ');
+  assert.equal(r.verse.ajuz, 'مَعَارِجِ');
+  assert.deepEqual(fix(V('أ ب زائد ج'), V('أ ب ج'), V('أ ب ج')).verse.sadr, 'أ ب ج');
+  // A word at the start of the ajuz goes there, not at the end of the sadr.
+  assert.equal(fix(V('أ ب', 'د'), V('أ ب', 'ج د'), V('أ ب', 'ج د')).verse.ajuz, 'ج د');
 });

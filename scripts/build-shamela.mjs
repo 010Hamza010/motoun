@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Builds data/<id>.json (+ a .js copy for the app) and data/<id>-report.md for
 // each matn taken from Shamela (sources/<id>.shamela.txt, see
-// fetch-shamela.mjs). Verse text is copied verbatim; nothing is corrected.
+// fetch-shamela.mjs). Verse text is copied verbatim; nothing is corrected, except
+// the 2-of-3 fixes of a matn with `crossCheck` (listed in its report).
 //
 //   node scripts/build-shamela.mjs            all moton below
 //   node scripts/build-shamela.mjs durrah     one
@@ -15,11 +16,37 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { ROOT, serializeJson } from './build-data.mjs';
+import { ROOT, serializeJson, readSource as readGithub, parseMatnTxt, parseShatibiyaJs, majorityFix, SOURCES } from './build-data.mjs';
 
 // orderFixes: heading order the counts cannot reveal. numberFixes: misprinted
-// verse numbers. Both change metadata only; verse text is untouched.
+// verse numbers. splitFixes: verses printed without «...» between the halves,
+// split where the edition's other copies split them. None changes a letter of
+// the verse text. startAfter: the line that opens the poem, when front matter
+// (a biography) comes first.
 export const MATNS = {
+  shatibiyyah: {
+    title: 'الشاطبية',
+    book: 7754,
+    edition: 'تحقيق محمد تميم الزعبي، مكتبة دار الهدى ودار الغوثاني، الطبعة الرابعة ١٤٢٦هـ',
+    fetched: '2026-12-24',
+    sha256: '6c58c5cbf1237dc2f71339a5f3ad1632cd89cb4b14c32fe2846a38dbe4575233',
+    verses: 1173,
+    startAfter: 'متن الشاطبية (منقح ومصحح)',
+    // Every heading sits where the GitHub copies start its bab, while three
+    // printed counts disagree with them (الإدغام الكبير 42 = with the next
+    // section; ياءات الإضافة 57 for 33 verses; مخارج الحروف 40 = with the
+    // خاتمة): here the headings' positions are the boundaries.
+    boundaries: 'positions',
+    // Typos of the digital text fixed by 2 of 3 against the GitHub copies
+    // (majorityFix in build-data.mjs); every fix is listed in the report.
+    crossCheck: true,
+    orderFixes: [],
+    numberFixes: [],
+    splitFixes: [
+      { at: 107, sadr: 'وَمَهْمَا تَصِلْهَا مَعْ أَوَاخِرِ سُورَةٍ', evidence: 'printed without «...»; split after «سورة» as in the two GitHub copies' },
+      { at: 444, sadr: 'سَأَمِضي عَلَى شَرْطِي وَبِاللهِ أَكْتَفِي', evidence: 'printed without «...»; split after «أكتفي» as in the two GitHub copies' },
+    ],
+  },
   tayyibah: {
     title: 'طيبة النشر',
     book: 7795,
@@ -71,29 +98,43 @@ export function readSource(id) {
 // Lines → verses [{number, sadr, ajuz}] and headings [{name, count|null, at}],
 // where `at` is the number of the verse that follows the heading in the text.
 // Verse lines are the ones with «...» between the halves.
-export function parseShamelaMatn(text) {
+export function parseShamelaMatn(text, { startAfter, splitFixes = [] } = {}) {
   const verses = [];
   const headings = [];
-  for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
+  let lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (startAfter) {
+    const at = lines.findIndex((l) => bare(l) === startAfter);
+    if (at < 0) throw new Error(`start line «${startAfter}» not found`);
+    lines = lines.slice(at + 1);
+  }
+  for (let line of lines) {
     if (SKIP.some((re) => re.test(bare(line)))) continue;
+    const fix = splitFixes.find((f) => line.match(VERSE)?.[2].startsWith(f.sadr + ' ') && arNum(line.match(VERSE)[1]) === f.at);
+    if (fix && !line.includes('...')) line = line.replace(fix.sadr, fix.sadr + ' ...');
     if (line.includes('...')) {
       const v = line.match(VERSE);
-      const halves = v ? v[2].split('...') : [];
+      // «وَالْـ ... ... ـمَلاَئِكَةُ»: a word broken across the halves, as printed.
+      const halves = v ? v[2].split(/\s*\.\.\.(?:\s*\.\.\.)?\s*/) : [];
       if (halves.length !== 2) throw new Error(`«${line.slice(0, 30)}…»: expected «N - sadr ... ajuz»`);
       verses.push({ number: arNum(v[1]), sadr: halves[0].trim(), ajuz: halves[1].trim() });
       continue;
     }
-    const h = line.match(HEADING);
+    // A trailing «:» marks a group title; «(مقدمة)» and «[(الخاتمة)]» lose their brackets.
+    const h = line.replace(/\s*:$/, '').match(HEADING);
     const count = h[2] || h[3];
-    headings.push({ name: h[1].replace(/\s*:$/, ''), count: count ? arNum(count) : null, at: verses.length + 1 });
+    const name = h[1].replace(/\s*:$/, '').replace(/^\[?\((.*)\)\]?$/, '$1');
+    const heading = { name, count: count ? arNum(count) : null, at: verses.length + 1 };
+    if (count && /:$/.test(line)) heading.group = true; // «باب فرش الحروف (٦٧٦) :»
+    headings.push(heading);
   }
   return { verses, headings };
 }
 
-// Bab ranges from the printed counts. A heading without a count directly
-// followed by another heading is a group title («باب الإدغام الصغير:» before
-// its فصول) and is joined to the first of them; one followed by verses takes
-// its length from the Shamela positions, the only information there is.
+// Bab ranges from the printed counts. A heading directly followed by another
+// heading is a group title («باب الإدغام الصغير:» before its فصول) and is
+// joined to the first of them; one with a count must end in «:» («باب فرش
+// الحروف (٦٧٦) :»), and its parts must add up to the count. A heading without a count followed by verses
+// takes its length from the Shamela positions, the only information there is.
 export function applyOrderFixes(headings, fixes) {
   const out = headings.slice();
   for (const fix of fixes) {
@@ -105,13 +146,13 @@ export function applyOrderFixes(headings, fixes) {
   return out;
 }
 
-export function babsFromHeadings(headings, total) {
+export function babsFromHeadings(headings, total, { boundaries = 'counts' } = {}) {
   const list = [];
   for (let k = 0; k < headings.length; k++) {
     const h = headings[k];
     const next = headings[k + 1];
-    if (h.count === null && next && next.at === h.at) {
-      headings[k + 1] = { ...next, name: `${h.name}: ${next.name}`, group: h.name };
+    if ((h.count === null || h.group) && next && next.at === h.at) {
+      headings[k + 1] = { ...next, name: `${h.name}: ${next.name}`, group: h.name, groupCount: h.count };
       continue;
     }
     list.push(h);
@@ -119,19 +160,24 @@ export function babsFromHeadings(headings, total) {
   const babs = [];
   let start = 1;
   list.forEach((h, k) => {
-    const count = h.count ?? (k + 1 < list.length ? list[k + 1].at : total + 1) - h.at;
+    const byPosition = (k + 1 < list.length ? list[k + 1].at : total + 1) - h.at;
+    const count = boundaries === 'positions' ? byPosition : h.count ?? byPosition;
     if (!(count >= 1)) throw new Error(`heading «${h.name}» has no verses`);
-    babs.push({ name: h.name, start, count, printed: h.count, at: h.at, group: h.group });
+    babs.push({ name: h.name, start, count, printed: h.count, at: h.at, group: h.group, groupCount: h.groupCount });
     start += count;
   });
   if (start !== total + 1) throw new Error(`bab counts cover ${start - 1} verses, expected ${total}`);
+  for (const g of babs.filter((b) => b.groupCount)) {
+    const end = g.start + g.groupCount;
+    if (!babs.some((b) => b.start === end) && end !== total + 1) throw new Error(`group «${g.group}» (${g.groupCount}) does not end on a bab boundary`);
+  }
   return babs;
 }
 
 export function buildVerses({ verses }, babs, matn) {
   if (verses.length !== matn.verses) throw new Error(`${verses.length} verses, expected ${matn.verses}`);
   verses.forEach((v, i) => {
-    const fix = matn.numberFixes.find((f) => f.at === i + 1 && f.printed === v.number);
+    const fix = (matn.numberFixes || []).find((f) => f.at === i + 1 && f.printed === v.number);
     if (v.number !== i + 1 && !fix) throw new Error(`verse numbering breaks at ${i + 1} (found ${v.number})`);
     if (!v.sadr || !v.ajuz) throw new Error(`verse ${v.number}: empty half`);
   });
@@ -152,11 +198,13 @@ export function markSlips(text) {
   return slips;
 }
 
-export function renderReport(id, babs, verses) {
+export function renderReport(id, babs, verses, fixes = []) {
   const matn = MATNS[id];
   const cell = (s) => String(s).replace(/\|/g, '\\|');
   const moved = babs.filter((b) => b.printed !== null && b.at !== b.start);
   const uncounted = babs.filter((b) => b.printed === null);
+  const byPosition = matn.boundaries === 'positions';
+  const miscounted = babs.filter((b) => b.printed !== null && b.printed !== b.count);
   const slips = verses.flatMap((v) => [['sadr', v.sadr], ['ajuz', v.ajuz]].flatMap(([half, t]) => markSlips(t).map((s) => ({ ...s, number: v.number, half }))));
   return [
     `# ${matn.title}: source report`,
@@ -164,14 +212,33 @@ export function renderReport(id, babs, verses) {
     '_Generated by `scripts/build-shamela.mjs`. Do not edit by hand._',
     '',
     `- **Source**: [Shamela book ${matn.book}](https://shamela.ws/book/${matn.book}), ${matn.edition}; fetched ${matn.fetched} with \`scripts/fetch-shamela.mjs\` into \`sources/${id}.shamela.txt\`.`,
-    `- Verse text is copied verbatim into \`${id}.json\`. Nothing below has been corrected.`,
+    matn.crossCheck
+      ? `- Verse text is copied verbatim into \`${id}.json\`, except the words listed under "Corrections". Nothing else has been corrected.`
+      : `- Verse text is copied verbatim into \`${id}.json\`. Nothing below has been corrected.`,
     '',
     '## Checks',
     '',
     `- Verses numbered 1–${verses.length}, each split into sadr and ajuz: ✓`,
     ...matn.numberFixes.map((f) => `- Verse ${f.at}: ${f.evidence}; counted as ${f.at}.`),
-    `- Babs: ${babs.length}; the printed counts plus ${uncounted.length} uncounted headings cover all ${verses.length} verses: ✓`,
+    ...(matn.splitFixes || []).map((f) => `- Verse ${f.at}: ${f.evidence}.`),
+    ...(matn.startAfter ? [`- Front matter before «${matn.startAfter}» (the poet's biography) left out.`] : []),
+    ...babs.filter((b) => b.groupCount).map((b) => `- Group «${b.group}» (${b.groupCount} verses): its parts cover ${b.start}–${b.start + b.groupCount - 1} ✓`),
+    byPosition
+      ? `- Babs: ${babs.length}, from the headings' positions; they cover all ${verses.length} verses: ✓`
+      : `- Babs: ${babs.length}; the printed counts plus ${uncounted.length} uncounted headings cover all ${verses.length} verses: ✓`,
     '',
+    ...(matn.crossCheck ? [
+      `## Corrections, 2 of 3 (${fixes.length} words in ${new Set(fixes.map((f) => f.number)).size} verses)`,
+      '',
+      `Words where this text differs from both [${SOURCES.primary.repo}](https://github.com/${SOURCES.primary.repo}) and [${SOURCES.crossCheck.repo}](https://github.com/${SOURCES.crossCheck.repo})`,
+      'while those two agree: the vocalized copy\'s word is used. Spelling-only differences are left as printed;',
+      'the remaining differences are listed in `diff-report.md`.',
+      '',
+      '| Verse | Half | Shamela | Used |',
+      '|---|---|---|---|',
+      ...fixes.map((f) => `| ${f.number} | ${f.half} | ${cell(f.from || '—')} | ${cell(f.to || '—')} |`),
+      '',
+    ] : []),
     '## Bab boundaries',
     '',
     ...(matn.orderFixes.length ? [
@@ -180,14 +247,19 @@ export function renderReport(id, babs, verses) {
       ...matn.orderFixes.map((f) => `- «${f.move}» moved before «${f.before}»: ${f.evidence}.`),
       '',
     ] : []),
-    `Boundaries follow the verse count printed after each heading. ${moved.length} headings sit elsewhere in the Shamela text`,
-    `(shown under "Shamela"). ${uncounted.length} headings have no count; their length comes from the Shamela positions and should be checked against the printed edition.`,
+    ...(byPosition ? [
+      `Boundaries follow where each heading sits in the Shamela text. ${miscounted.length} printed counts disagree (marked below).`,
+    ] : [
+      `Boundaries follow the verse count printed after each heading. ${moved.length} headings sit elsewhere in the Shamela text`,
+      `(shown under "Shamela"). ${uncounted.length} headings have no count; their length comes from the Shamela positions and should be checked against the printed edition.`,
+    ]),
     '',
     '| # | Bab | Verses | Printed count | Shamela | Note |',
     '|---|---|---|---|---|---|',
     ...babs.map((b, i) => {
       const note = [
         b.printed === null ? 'no printed count' : '',
+        byPosition && b.printed !== null && b.printed !== b.count ? `printed count ${b.printed} ≠ ${b.count}` : '',
         b.printed !== null && b.at !== b.start ? `heading ${b.at - b.start > 0 ? b.at - b.start + ' verses late' : b.start - b.at + ' verses early'}` : '',
         b.group ? `group title «${cell(b.group)}» joined` : '',
       ].filter(Boolean).join('; ');
@@ -207,10 +279,20 @@ export function renderReport(id, babs, verses) {
 
 export function build(id) {
   const matn = MATNS[id];
-  const parsed = parseShamelaMatn(readSource(id));
-  const babs = babsFromHeadings(applyOrderFixes(parsed.headings, matn.orderFixes), parsed.verses.length);
-  const verses = buildVerses(parsed, babs, matn);
-  return { verses, babs, report: renderReport(id, babs, verses) };
+  const parsed = parseShamelaMatn(readSource(id), matn);
+  const babs = babsFromHeadings(applyOrderFixes(parsed.headings, matn.orderFixes), parsed.verses.length, matn);
+  let verses = buildVerses(parsed, babs, matn);
+  let fixes = [];
+  if (matn.crossCheck) {
+    const primary = parseMatnTxt(readGithub('primary')).verses;
+    const cross = parseShatibiyaJs(readGithub('crossCheck')).verses;
+    verses = verses.map((v, i) => {
+      const r = majorityFix(v, primary[i], cross[i]);
+      fixes.push(...r.fixes.map((f) => ({ ...f, number: v.number })));
+      return r.verse;
+    });
+  }
+  return { verses, babs, fixes, report: renderReport(id, babs, verses, fixes) };
 }
 
 function main() {

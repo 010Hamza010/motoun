@@ -92,7 +92,7 @@ test('the landing page lists the moton; only ready ones open', () => {
   const html = $('moton').innerHTML;
   assert.equal(countOf(html, 'matn-card ready'), 3);
   assert.equal(countOf(html, 'matn-card soon'), 0);
-  assert.match(html, /حرز الأماني ووجه التهاني[\s\S]*١١٧٣ بيتًا[\s\S]*٧٧ بابًا/);
+  assert.match(html, /حرز الأماني ووجه التهاني[\s\S]*١١٧٣ بيتًا[\s\S]*٧٨ بابًا/);
   assert.match(html, /الدرة المضية[\s\S]*٢٤١ بيتًا[\s\S]*٣٧ بابًا/);
   assert.match(html, /طيبة النشر[\s\S]*١٠١٥ بيتًا[\s\S]*٦٤ بابًا/);
   // Default preferences apply without storage (localStorage is absent here).
@@ -137,7 +137,7 @@ test('empty search shows the matn title page and its bab filter', () => {
   assert.equal($('search-results').innerHTML, '');
   assert.equal($('matn-title').textContent, 'حرز الأماني ووجه التهاني');
   assert.equal($('matn-note').textContent.split(' · ')[0], '١١٧٣ بيتًا');
-  assert.equal($('bab').innerHTML.split('<option').length - 1, 78); // كل الأبواب + 77
+  assert.equal($('bab').innerHTML.split('<option').length - 1, 79); // كل الأبواب + 78
   assert.match($('search-examples').innerHTML, /data-q="سما علا" data-mode="two">سما · علا</);
 });
 
@@ -147,8 +147,8 @@ test('search from the URL renders counts and highlighted verses under bab titles
   assert.equal($('search-summary').textContent, '٤١ موضعًا في ٤١ بيتًا');
   const html = $('search-results').innerHTML;
   assert.equal(countOf(html, 'bayt-row'), 41);
-  assert.match(html, /<mark>لِلَّهِ<\/mark>/); // shown with tashkeel, found without
-  assert.match(html, /<li class="bab-title">خطبة الكتاب<\/li>/);
+  assert.match(html, /<mark>لِلهِ<\/mark>/); // shown with tashkeel, found without
+  assert.match(html, /<li class="bab-title">مُقَدِّمَةٌ<\/li>/);
   assert.equal($('search-more').hidden, true);
 });
 
@@ -156,7 +156,7 @@ test('reader names are colored, also inside a search match', () => {
   const { $ } = boot('#q=' + encodeURIComponent('هشام'));
   assert.match($('search-results').innerHTML, /<mark class="qari">هِشَامٌ<\/mark>/);
   const { $: $2 } = boot('#q=' + encodeURIComponent('لهدمت'));
-  assert.match($2('search-results').innerHTML, /<span class="qari">ابْنِ ذَكْوَانَ<\/span>/);
+  assert.match($2('search-results').innerHTML, /<span class="qari">ابْنِ ذَكْوانَ<\/span>/);
 });
 
 test('typing, switching modes and example chips update results and the URL', () => {
@@ -166,7 +166,7 @@ test('typing, switching modes and example chips update results and the URL', () 
   assert.equal($('search-summary').textContent, ONE_WORD);
   lists['input[name=mode]'][2].fire('change'); // phrase
   assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
-  assert.match($('search-results').innerHTML, /<mark>فَحَبْلُ اللَّهِ<\/mark>/);
+  assert.match($('search-results').innerHTML, /<mark>فَحَبْلُ اللهِ<\/mark>/);
   assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&q=حبل\+الله&mode=phrase$/);
   assert.equal(lists['[data-clear]'][0].hidden, false);
   lists['[data-clear]'][0].fire('click');
@@ -186,13 +186,13 @@ test('long result lists are paged', () => {
 
 test('the poem tab shows one bab at a time, never the whole poem', () => {
   const { $ } = boot('#tab=read');
-  assert.equal(countOf($('read-verses').innerHTML, 'bayt-row'), 94); // خطبة الكتاب
+  assert.equal(countOf($('read-verses').innerHTML, 'bayt-row'), 94); // المقدمة
   assert.equal(countOf($('read-verses').innerHTML, 'bab-title'), 1);
   assert.equal($('read-prev').hidden, true);
   $('read-next').fire('click');
-  assert.match($('read-verses').innerHTML, /<li class="bab-title">بَابُ الاسْتِعَاذَة<\/li>/);
+  assert.match($('read-verses').innerHTML, /<li class="bab-title">بَابُ الاسْتِعَاذَةِ<\/li>/);
   assert.equal($('read-prev').hidden, false);
-  $('read-bab').fire('change', { target: { value: '76' } });
+  $('read-bab').fire('change', { target: { value: '77' } });
   assert.equal($('read-next').hidden, true);
   // The largest bab (فرش البقرة) is the most ever drawn at once.
   const { $: $2 } = boot('#tab=read&rb=29');
@@ -233,7 +233,7 @@ test('similar verses can be compared with another matn, or listed as pairs betwe
   // No verse: the closest pairs, the open matn's verse over the other's.
   const { $: $2 } = boot('#m=shatibiyyah&tab=similar&cmp=durrah');
   assert.equal($2('similar-empty').hidden, true);
-  assert.match($2('similar-summary').textContent, /^أبيات متشابهة بين الشاطبية والدرة: ١٥٣ زوجًا/);
+  assert.match($2('similar-summary').textContent, /^أبيات متشابهة بين الشاطبية والدرة: ١٥١ زوجًا/);
   const html = $2('similar-results').innerHTML;
   assert.equal(countOf(html, 'bayt-row pair-a'), 20);
   assert.equal(countOf(html, 'bayt-row pair-b'), 20);
@@ -278,7 +278,7 @@ const wordClick = (ctx, i) => {
 };
 const actClick = (act) => ({ target: { closest: (sel) => (sel === '[data-act]' ? { dataset: { act } } : null) } });
 
-// Verse 5: وَبَعْدُ فَحَبْلُ اللَّهِ فِينَا كِتَابُهُ * فَجَاهِدْ بِهِ حَبْلَ الْعِدَا مُتَحَبِّلَا
+// Verse 5: وَبَعْدُ فَحَبْلُ اللهِ فِينَا كِتَابُهُ * فَجَاهِدْ بِهِ حِبْلَ الْعِدَا مُتَحَبِّلَا
 test('one picked word offers its occurrences or a word search', () => {
   const { $, location } = boot('#v=5');
   assert.equal($('selection').hidden, true);
@@ -297,10 +297,10 @@ test('consecutive picked words search the phrase', () => {
   const { $, location } = boot('#v=5');
   $('verse-dialog').fire('click', wordClick(4, 1));
   $('verse-dialog').fire('click', wordClick(4, 2));
-  assert.equal($('selection-words').textContent, 'فَحَبْلُ اللَّهِ');
+  assert.equal($('selection-words').textContent, 'فَحَبْلُ اللهِ');
   assert.match($('selection-actions').innerHTML, /data-act="phrase".*data-act="two"/s);
   $('verse-dialog').fire('click', actClick('phrase'));
-  assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&q=فَحَبْلُ\+اللَّهِ&mode=phrase$/);
+  assert.match(decodeURIComponent(location.hash), /^#m=shatibiyyah&q=فَحَبْلُ\+اللهِ&mode=phrase$/);
   assert.equal($('search-summary').textContent, 'موضع واحد في بيت واحد');
 });
 

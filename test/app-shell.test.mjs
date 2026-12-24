@@ -69,6 +69,6 @@ test('the doc page is linked from the app and names every matn and commentary wi
   }
   // Each Shamela book behind the data, as fetched in package.json.
   const books = [...read('package.json').matchAll(/fetch-shamela\.mjs (\d+)/g)].map((x) => x[1]);
-  assert.equal(books.length, 4);
+  assert.equal(books.length, 5);
   for (const b of books) assert.ok(doc.includes(`https://shamela.ws/book/${b}`), `Shamela book ${b} missing from doc.html`);
 });

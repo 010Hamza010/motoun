@@ -37,7 +37,7 @@ a phone from the [live site](https://010hamza010.github.io/motoun/).
 | **المتن** | Each poem bab by bab, as printed: sadr from the right margin, ajuz to the left, bab titles centered, reader names in crimson, **رموز in blue**. Optional commentary under every bayt. |
 | **بحث** | Exact word, part of a word, phrase, or two words in one verse. Text is always shown with tashkeel; search ignores it, unifies أ إ آ ٱ / ى ي / ة ه / ءا ا, and can match attached و ف ب ل ك ال. |
 | **المواضع** | Every occurrence of a word with the words around it, sorted and grouped by its neighbour, so similar wording sits together and the point where two verses part is visible. |
-| **المتشابه** | Verses sharing two or more consecutive words, rarest shared wording first, **in one matn or between two** (153 verse pairs between الشاطبية and الدرة, 820 with الطيبة). |
+| **المتشابه** | Verses sharing two or more consecutive words, rarest shared wording first, **in one matn or between two** (151 verse pairs between الشاطبية and الدرة, 812 with الطيبة). |
 | **المحفوظ** | Star a verse, write a note on it, find it later; export and import as JSON. |
 | **Verse sheet** | Tap any verse: the verses around it, its commentary, copy, save, or tap words to search them. |
 | **Comfort** | Light by default, dark with one tap (☾); four text sizes; resumes where you left off; every view has a shareable URL. |
@@ -68,11 +68,12 @@ Pushing to `master` redeploys GitHub Pages through `.github/workflows/static.yml
 
 Nothing is retyped or corrected by hand: each source is pinned (commit or
 download date plus sha256) in `sources/`, and every build writes a report of
-what it found.
+what it found. The one rule-based exception: a word of the Shatibiyya is
+replaced where Shamela differs from two independent copies that agree.
 
 | Text | Source | Notes |
 |---|---|---|
-| **الشاطبية**: 1173 verses, 77 babs | [LamisIbraheem/shatibiyyah](https://github.com/LamisIbraheem/shatibiyyah) `matn.txt` (vocalized) | Checked word by word against [Elghamry-Apps/mutashabihat](https://github.com/Elghamry-Apps/mutashabihat); 202 verses differ, all listed in [`data/diff-report.md`](data/diff-report.md). |
+| **الشاطبية**: 1173 verses, 78 babs | [Shamela 7754](https://shamela.ws/book/7754), ed. محمد تميم الزعبي | Checked word by word against [LamisIbraheem/shatibiyyah](https://github.com/LamisIbraheem/shatibiyyah) and [Elghamry-Apps/mutashabihat](https://github.com/Elghamry-Apps/mutashabihat). Where both copies agree against Shamela (26 words, mostly typos like «مُنْرَلَا»), their word is used; [report](data/shatibiyyah-report.md), remaining differences in [`data/diff-report.md`](data/diff-report.md). |
 | **الدرة المضية**: 241 verses, 37 babs | [Shamela 7749](https://shamela.ws/book/7749), ed. محمد تميم الزعبي | Babs placed by the printed verse counts; [report](data/durrah-report.md). |
 | **طيبة النشر**: 1015 verses, 64 babs | [Shamela 7795](https://shamela.ws/book/7795), ed. محمد تميم الزعبي | Two bab headings put back in order; [report](data/tayyibah-report.md). |
 | **الوافي** (عبد الفتاح القاضي) | [Shamela 38075](https://shamela.ws/book/38075) | Matched by verse number: 1173 / 1173; [report](data/shatibiyyah-wafi-report.md). |
@@ -91,16 +92,16 @@ The in-app [doc page](https://010hamza010.github.io/motoun/doc.html) explains al
 
 ```sh
 npm run serve     # http://localhost:8000 (or just open index.html)
-npm test          # node --test: 110 tests, no packages to install
+npm test          # node --test: 114 tests, no packages to install
 ```
 
 | Command | What it does |
 |---|---|
-| `npm run build:data` | `data/shatibiyyah.json` from the pinned GitHub sources, plus the diff report |
-| `npm run build:shamela` | `data/durrah.json` and `data/tayyibah.json` from the Shamela copies |
+| `npm run build:shamela` | The three moton (`data/<id>.json`) from the Shamela copies; the Shatibiyya with its 2-of-3 fixes |
+| `npm run build:data` | `data/diff-report.md`: the Shatibiyya against the two GitHub copies |
 | `npm run build:sharh` | The commentaries, one file per matn, attached verse by verse |
 | `npm run build:rumuz` | The رموز ranges to color, from the marked sources |
-| `npm run fetch:*` | Re-download a pinned source (`sources`, `durrah`, `tayyibah`, `wafi`, `nazim`) |
+| `npm run fetch:*` | Re-download a pinned source (`shatibiyyah`, `durrah`, `tayyibah`, `wafi`, `nazim`, and `sources` for the GitHub copies) |
 
 ```
 index.html, doc.html    the app and its Arabic doc page (with the demo video)

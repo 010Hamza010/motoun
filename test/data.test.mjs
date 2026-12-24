@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
-import { ROOT, EXPECTED_VERSES, build, parseMatnTxt, readSource, serializeJson } from '../scripts/build-data.mjs';
+import { ROOT, EXPECTED_VERSES, build, parseMatnTxt, parseShatibiyaJs, readSource } from '../scripts/build-data.mjs';
 
 const require = createRequire(import.meta.url);
 const { buildCorpus } = require('../src/corpus.js');
@@ -21,23 +21,18 @@ test(`shatibiyyah.json has ${EXPECTED_VERSES} numbered verses with the expected 
   });
 });
 
-test('verse text (vocalized) and babs are copied verbatim from the primary source, matn.txt', () => {
-  const primary = parseMatnTxt(readSource('primary'));
-  data.forEach((v, i) => {
-    assert.equal(v.sadr, primary.verses[i].sadr, `verse ${i + 1} sadr`);
-    assert.equal(v.ajuz, primary.verses[i].ajuz, `verse ${i + 1} ajuz`);
-  });
+test('every bab starts where both GitHub copies start it (plus the خاتمة)', () => {
   const babs = buildCorpus(data).babs;
-  assert.deepEqual(babs.map((b) => [b.start, b.name]), primary.babs.map((b) => [b.start, b.name]));
+  for (const src of [parseMatnTxt(readSource('primary')), parseShatibiyaJs(readSource('crossCheck'))]) {
+    assert.deepEqual(babs.map((b) => b.start).filter((s) => s !== 1159), src.babs.map((b) => b.start));
+  }
+  assert.equal(data[1159].bab, 'الخاتمة'); // «وَقَدْ وَفقَ اللهُ الكَرِيمُ بِمَنِّهِ…»
 });
 
-test('generated files are up to date with the build script', () => {
-  const { verses, report } = build();
-  assert.equal(read('data/shatibiyyah.json'), serializeJson(verses));
-  assert.equal(read('data/diff-report.md'), report);
+test('diff-report.md is up to date with the build script', () => {
+  assert.equal(read('data/diff-report.md'), build().report);
   const js = read('data/shatibiyyah.js');
   const json = js.slice(js.indexOf('[\n'), js.lastIndexOf(']') + 1);
-  assert.match(js, /\(window\.MATN_DATA = window\.MATN_DATA \|\| \{\}\)\['shatibiyyah'\] = \[/);
   assert.deepEqual(JSON.parse(json), data);
 });
 

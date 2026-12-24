@@ -26,7 +26,7 @@ window.MOTON = [
     died: 590,
     data: 'data/shatibiyyah.js',
     verses: 1173,
-    babs: 77,
+    babs: 78,
     // Commentary shown under each bayt; loaded the first time it is shown.
     sharh: { title: 'الوافي في شرح الشاطبية', author: 'عبد الفتاح القاضي', data: 'data/shatibiyyah-wafi.js' },
     // Tagged in 662 verses by ibra700m/Shatibiyyah; the rest stay uncolored.

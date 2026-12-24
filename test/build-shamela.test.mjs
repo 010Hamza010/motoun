@@ -115,6 +115,45 @@ test('durrah.json: 241 verses copied verbatim, babs as in the edition', () => {
   assert.match(babOf(213), /الرَّحْمَنِ - عَزَّ وَجَلَّ - إِلَى/); // «الْمُنْشِآتُ»
 });
 
+test('Shatibiyya-style text: front matter, unsplit verses, a word broken across the halves, a counted group', () => {
+  const text = [
+    'الكتاب: مَتْنُ', 'ترجمة الناظم', 'رَأَيْتُ جَمَاعَةً فُضَلاَءَ', 'مَتْنُ الشَّاطِبِيَّةِ (مُنَقَّحٌ)',
+    '(مُقَدِّمَةٌ) (١)', '١ - ا ب ج د ه و',
+    'بَابُ فَرْشِ الْحُرُوفِ (٢) :', 'سُوْرَةُ الْبَقَرَةِ (١)', '٢ - وَالْـ ... ... ـمَلاَئِكَةُ',
+    'سُوْرَةُ آلِ عِمْرَانَ (١)', '٣ - ز ... ح', '[(الخاتمة)]', '٤ - ط ... ي',
+  ].join('\n');
+  const opts = { startAfter: 'متن الشاطبية (منقح)', splitFixes: [{ at: 1, sadr: 'ا ب ج' }] };
+  const { verses, headings } = parseShamelaMatn(text, opts);
+  assert.deepEqual(verses.map((v) => [v.sadr, v.ajuz]), [['ا ب ج', 'د ه و'], ['وَالْـ', 'ـمَلاَئِكَةُ'], ['ز', 'ح'], ['ط', 'ي']]);
+  assert.deepEqual(headings.map((h) => h.name), ['مُقَدِّمَةٌ', 'بَابُ فَرْشِ الْحُرُوفِ', 'سُوْرَةُ الْبَقَرَةِ', 'سُوْرَةُ آلِ عِمْرَانَ', 'الخاتمة']);
+  // Without the split fix, verse 1 would be lost as a heading.
+  assert.equal(parseShamelaMatn(text, { startAfter: opts.startAfter }).verses.length, 3);
+  const babs = babsFromHeadings(headings, 4, { boundaries: 'positions' });
+  assert.deepEqual(babs.map((b) => [b.name, b.start, b.count]), [
+    ['مُقَدِّمَةٌ', 1, 1], ['بَابُ فَرْشِ الْحُرُوفِ: سُوْرَةُ الْبَقَرَةِ', 2, 1], ['سُوْرَةُ آلِ عِمْرَانَ', 3, 1], ['الخاتمة', 4, 1],
+  ]);
+  // A counted group whose parts do not add up is an error.
+  const bad = headings.map((h) => (h.group ? { ...h, count: 5 } : h));
+  assert.throws(() => babsFromHeadings(bad, 4, { boundaries: 'positions' }), /does not end on a bab boundary/);
+});
+
+test('shatibiyyah.json: Shamela text with only the listed 2-of-3 corrections', () => {
+  const data = JSON.parse(read('data/shatibiyyah.json'));
+  const { verses, fixes } = build('shatibiyyah');
+  const raw = parseShamelaMatn(readSource('shatibiyyah'), MATNS.shatibiyyah).verses;
+  const fixed = new Set(fixes.map((f) => f.number));
+  assert.equal(data.length, 1173);
+  data.forEach((v, i) => {
+    if (fixed.has(v.number)) return;
+    assert.equal(v.sadr, raw[i].sadr, `verse ${i + 1} sadr`);
+    assert.equal(v.ajuz, raw[i].ajuz, `verse ${i + 1} ajuz`);
+  });
+  assert.equal(fixes.length, 26);
+  assert.equal(verses[307].sadr, 'وَمِنْ تَحْتِهَا ثُمَّ الْقِيَامَةِ ثُمَّ فِي الْـ'); // «ثُمَّ» dropped in Shamela
+  assert.equal(data[106].ajuz, 'فَلاَ تَقِفَنَّ الدَّهْرَ فِيهاَ فَتَثْقُلَا'); // printed without «...»
+  assert.match(data[444].bab, /فَرْشِ الْحُرُوفِ: سُوْرَةُ الْبَقَرَةِ/);
+});
+
 for (const id of Object.keys(MATNS)) {
   test(`generated ${id} files are up to date`, () => {
     const { verses, report } = build(id);
