@@ -23,7 +23,7 @@
   <img src="docs/screenshots/compare.jpg" width="230" alt="متشابه between الشاطبية and الدرة: verse pairs with shared words highlighted">
 </p>
 
-<p align="center"><a href="docs/demo.mp4"><img src="docs/demo-poster.jpg" width="200" alt="Demo video (54 s): tap to play"></a><br><sub>▶ <a href="docs/demo.mp4">Demo video</a> (54 s, also on the <a href="https://010hamza010.github.io/motoun/doc.html#demo">doc page</a>)</sub></p>
+<p align="center"><a href="docs/demo.mp4"><img src="docs/demo-poster.jpg" width="200" alt="Demo video (56 s): tap to play"></a><br><sub>▶ <a href="docs/demo.mp4">Demo video</a> (56 s, also on the <a href="https://010hamza010.github.io/motoun/doc.html#demo">doc page</a>)</sub></p>
 
 A static, mobile-first, right-to-left web app for people who memorize the
 manẓūmāt of the qirāʾāt and need to tell near-identical verses apart. No
